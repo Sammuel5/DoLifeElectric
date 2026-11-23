@@ -66,10 +66,10 @@ export default function ContactPage() {
         }}
       />
 
-      {/* Giant faded DLE shield watermark in center */}
+      {/* Giant faded BL watermark in center */}
       <div className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 opacity-[0.07] z-0">
         <img
-          src="/dlelogo/dle-logo-sm.webp"
+          src="/bl/bl-logo.webp"
           alt=""
           className="w-[520px] md:w-[720px] lg:w-[900px] max-w-none select-none"
         />

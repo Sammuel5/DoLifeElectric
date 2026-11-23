@@ -332,7 +332,7 @@ export function fmtTime(s) {
 }
 
 // Resolve the best cover for a track (always returns an optimized URL).
-// Priority: track cover → genre cover → DLE logo default.
+// Priority: track cover → genre cover → BL logo default.
 // `sizeHint` = 'thumb' (track rows / mini, ~200px), 'card' (album tile, ~400px),
 // 'hero' (full-screen hero, ~800px). Defaults to thumb since that's the
 // majority use and it's the safest fallback.
@@ -360,13 +360,13 @@ export function groupByGenre(tracks, genres = []) {
       key = gid
       name = g.name
       cover = g.coverImage || coverOf(t)
-      artist = `${g.name} · DLE Roster`
+      artist = `${g.name} · BL Roster`
       isGenre = true
     } else {
       key = '__uncategorized__'
       name = 'Uncategorized'
       cover = coverOf(t)
-      artist = 'DLE Entertainment'
+      artist = 'Blacklist Studios'
       isGenre = false
     }
     if (!buckets.has(key)) {
@@ -411,7 +411,7 @@ export function groupByAlbum(tracks) {
       if (!map.has(key)) map.set(key, {
         name: key,
         cover: coverOf(t),
-        artist: t.artistName || 'DLE Entertainment',
+        artist: t.artistName || 'Blacklist Studios',
         tracks: [],
         year: t.createdAt ? new Date(t.createdAt).getFullYear() : null,
       })
@@ -544,7 +544,7 @@ export function TrackRow({ track, index, onPlay, showAlbum = false, showIndex = 
       <div className="flex-1 min-w-0">
         <p className={`text-sm truncate font-medium ${isCurrent ? 'text-gold' : 'text-white'}`}>{track.title}</p>
         <p className={`text-[11px] sm:text-xs truncate ${isCurrent ? 'text-gold/70' : 'text-white/40'}`}>
-          {track.artistName || 'DLE Entertainment'}
+          {track.artistName || 'Blacklist Studios'}
           {showAlbum && track.album ? <span className="text-white/30"> · {track.album}</span> : null}
         </p>
       </div>
@@ -581,7 +581,7 @@ export function AlbumCard({ album, onClick }) {
       </div>
       <p className="text-sm sm:text-base text-white font-semibold truncate">{album.name}</p>
       <p className="text-[11px] sm:text-xs text-white/50 truncate mt-0.5">
-        {album.year ? `${album.year} • ` : ''}{album.artist || 'DLE Entertainment'}
+        {album.year ? `${album.year} • ` : ''}{album.artist || 'Blacklist Studios'}
       </p>
     </button>
   )
@@ -734,7 +734,7 @@ export function MiniPlayer() {
             </div>
             <div className="min-w-0 flex-1">
               <p className="text-white text-xs sm:text-sm font-medium truncate">{current.title}</p>
-              <p className="text-white/50 text-[10px] sm:text-xs truncate">{current.artistName || 'DLE Entertainment'}</p>
+              <p className="text-white/50 text-[10px] sm:text-xs truncate">{current.artistName || 'Blacklist Studios'}</p>
             </div>
           </button>
           <div className="flex items-center gap-1 sm:gap-2">
@@ -778,7 +778,7 @@ export function FullScreenPlayer({ onClose }) {
         </button>
         <div className="text-center px-2 min-w-0 flex-1">
           <p className="text-[10px] uppercase tracking-widest text-white/60 font-semibold">Playing from album</p>
-          <p className="text-white text-xs sm:text-sm font-semibold truncate">{current.album || 'DLE Entertainment'}</p>
+          <p className="text-white text-xs sm:text-sm font-semibold truncate">{current.album || 'Blacklist Studios'}</p>
         </div>
         <button className="text-white/80 hover:text-white p-2 active:scale-90" aria-label="More">
           <DotsIcon size={22} />
@@ -805,7 +805,7 @@ export function FullScreenPlayer({ onClose }) {
           <div className="min-w-0 flex-1">
             <h2 className="text-white text-2xl sm:text-3xl font-bold truncate">{current.title}</h2>
             <p className="text-gold text-sm sm:text-base font-semibold truncate mt-1">
-              {current.artistName || 'DLE Entertainment'}
+              {current.artistName || 'Blacklist Studios'}
             </p>
           </div>
           <button className="text-white/60 hover:text-gold p-2 active:scale-90 flex-shrink-0" aria-label="Like">

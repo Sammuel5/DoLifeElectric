@@ -27,13 +27,13 @@ export async function POST(req) {
     }
 
     const toEmail = process.env.CONTACT_EMAIL || 'info@dle-entertainment.com'
-    const subjectLine = `[DLE Website] ${cleanSubject || 'Contact from ' + trustedName}`
+    const subjectLine = `[Blacklist Studios Website] ${cleanSubject || 'Contact from ' + trustedName}`
     const replyToNote = replyTo !== trustedEmail ? `<p><strong>Entered reply-to:</strong> ${escapeHtml(replyTo)}</p>` : ''
     const textBody = `From: ${trustedName} <${trustedEmail}>\n${replyTo !== trustedEmail ? `Reply-to: ${replyTo}\n` : ''}\n${cleanMessage}`
     const htmlBody = `
       <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto">
         <h2 style="color:#C9A84C;border-bottom:2px solid #C9A84C;padding-bottom:8px">
-          New message from DLE Entertainment website
+          New message from Blacklist Studios website
         </h2>
         <p><strong>Name:</strong> ${escapeHtml(trustedName)}</p>
         <p><strong>Email:</strong> <a href="mailto:${encodeURIComponent(trustedEmail)}">${escapeHtml(trustedEmail)}</a></p>
@@ -50,7 +50,7 @@ export async function POST(req) {
       const fromAddress = process.env.EMAIL_FROM || 'onboarding@resend.dev'
 
       const { data, error } = await resend.emails.send({
-        from: `DLE Website <${fromAddress}>`,
+        from: `Blacklist Studios Website <${fromAddress}>`,
         to: [toEmail],
         replyTo: trustedEmail,
         subject: subjectLine,

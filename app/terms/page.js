@@ -1,4 +1,4 @@
-export const metadata = { title: 'Terms of Service — DLE Entertainment' }
+export const metadata = { title: 'Terms of Service — Blacklist Studios' }
 
 const H2 = ({ children }) => (
   <h2 className="font-display text-xl md:text-2xl uppercase tracking-wide mt-10" style={{ color: 'var(--text)' }}>{children}</h2>
@@ -25,10 +25,10 @@ export default function TermsPage() {
       <p className="text-sm" style={{ color: 'var(--text-muted)' }}>Last updated: September 28, 2026</p>
 
       <P>
-        Welcome to DLE Entertainment. These Terms of Service ("Terms") govern your access to and use of
+        Welcome to Blacklist Studios. These Terms of Service ("Terms") govern your access to and use of
         <A href="https://dle-entertainment.com"> dle-entertainment.com</A> (the "Site"), including all content, functionality,
-        music streaming and downloads, artist pages, gift/support transactions, and related services operated by DLE Entertainment
-        ("DLE", "we", "us", or "our").
+        music streaming and downloads, artist pages, gift/support transactions, and related services operated by Blacklist Studios
+        ("Blacklist Studios", "we", "us", or "our").
       </P>
       <P>
         <strong>Please read these Terms carefully before using the Site.</strong> By accessing, browsing, or using the Site,
@@ -52,7 +52,7 @@ export default function TermsPage() {
       <H2>2. Site Content &amp; Intellectual Property</H2>
       <P>
         All content on the Site — including music, audio recordings, video, artist names, logos, trademarks, artwork, photographs,
-        text, graphics, page design, and software — is owned by DLE Entertainment, its artists, or our licensors, and is protected
+        text, graphics, page design, and software — is owned by Blacklist Studios, its artists, or our licensors, and is protected
         by copyright, trademark, and other intellectual property laws of the Republic of the Philippines and international treaties.
       </P>
       <P>
@@ -65,7 +65,7 @@ export default function TermsPage() {
         <li>Remove any copyright, trademark, or proprietary notice</li>
         <li>Circumvent, disable, or interfere with security features, rate-limiting, or access controls</li>
         <li>Scrape, crawl, or data-mine the Site, including the music/artist APIs, except for legitimate search engine indexing</li>
-        <li>Use the DLE Entertainment name, logo, or artist likenesses to endorse any product or service</li>
+        <li>Use the Blacklist Studios name, logo, or artist likenesses to endorse any product or service</li>
       </UL>
 
       <H2>3. Gifts &amp; Fan Support</H2>
@@ -79,8 +79,8 @@ export default function TermsPage() {
           no artist is obligated to provide any specific deliverable, content, or personal interaction in exchange for a Gift.</li>
         <li><strong>Processed by PayMongo.</strong> All payments are handled by PayMongo, a BSP-licensed payment processor. Payment
           methods supported include Visa/Mastercard, GCash, Maya, GrabPay, BPI/UnionBank online banking, and 7-Eleven.</li>
-        <li><strong>Distributed to artists.</strong> Net amounts (after PayMongo fees and DLE's agreed management share, per the
-          artist's contract) are distributed to the artist according to their agreement with DLE Entertainment.</li>
+        <li><strong>Distributed to artists.</strong> Net amounts (after PayMongo fees and Blacklist Studios's agreed management share, per the
+          artist's contract) are distributed to the artist according to their agreement with Blacklist Studios.</li>
       </UL>
 
       <H2>4. Pricing, Fees &amp; Currency</H2>
@@ -99,7 +99,7 @@ export default function TermsPage() {
       <UL>
         <li>Duplicate or clearly erroneous transactions charged to your account</li>
         <li>Unauthorized use of your payment method (report to us and to PayMongo/card issuer within 7 days)</li>
-        <li>Failure of the payment to be successfully delivered to DLE due to a confirmed technical error</li>
+        <li>Failure of the payment to be successfully delivered to Blacklist Studios due to a confirmed technical error</li>
       </UL>
       <P>
         To request a refund, email <A href="mailto:info@dle-entertainment.com">info@dle-entertainment.com</A> with your PayMongo
@@ -110,9 +110,9 @@ export default function TermsPage() {
       <H2>6. Music Streaming &amp; Downloads</H2>
       <P>
         Music made available on the Site is provided for your personal enjoyment. Streaming is free where enabled. Paid downloads
-        (if offered) are licensed for personal, non-commercial use only. You may not upload DLE music to third-party platforms
+        (if offered) are licensed for personal, non-commercial use only. You may not upload Blacklist Studios music to third-party platforms
         (YouTube, TikTok, Spotify, Apple Music, etc.), distribute via torrent/file-sharing networks, sample, or remix without
-        explicit written permission from DLE Entertainment and the relevant artist.
+        explicit written permission from Blacklist Studios and the relevant artist.
       </P>
 
       <H2>7. User Conduct</H2>
@@ -131,7 +131,7 @@ export default function TermsPage() {
 
       <H2>8. Artist Content &amp; Submissions</H2>
       <P>
-        Artists on the platform are independent or signed talents working with DLE Entertainment. Artists represent and warrant that
+        Artists on the platform are independent or signed talents working with Blacklist Studios. Artists represent and warrant that
         they have all necessary rights to the music, video, images, and bios they upload, and that their content does not infringe
         third-party rights or violate applicable law. If you believe content on the Site infringes your copyright, see Section 11
         (DMCA / Copyright Policy).
@@ -147,7 +147,7 @@ export default function TermsPage() {
       <H2>10. Disclaimers &amp; Warranties</H2>
       <P>
         THE SITE AND ALL CONTENT ARE PROVIDED "AS IS" AND "AS AVAILABLE" WITHOUT WARRANTIES OF ANY KIND, WHETHER EXPRESS, IMPLIED, OR
-        STATUTORY. TO THE FULLEST EXTENT PERMITTED BY LAW, DLE ENTERTAINMENT DISCLAIMS ALL WARRANTIES, INCLUDING IMPLIED WARRANTIES OF
+        STATUTORY. TO THE FULLEST EXTENT PERMITTED BY LAW, BLACKLIST STUDIOS DISCLAIMS ALL WARRANTIES, INCLUDING IMPLIED WARRANTIES OF
         MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NON-INFRINGEMENT. We do not warrant that the Site will be uninterrupted,
         error-free, secure, or free of viruses or harmful components; that defects will be corrected; or that the music, video, or artist
         content will always be available.
@@ -164,17 +164,17 @@ export default function TermsPage() {
 
       <H2>12. Limitation of Liability</H2>
       <P>
-        TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, DLE ENTERTAINMENT, ITS OFFICERS, DIRECTORS, EMPLOYEES, CONTRACTORS, ARTISTS,
+        TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, BLACKLIST STUDIOS, ITS OFFICERS, DIRECTORS, EMPLOYEES, CONTRACTORS, ARTISTS,
         AND AFFILIATES SHALL NOT BE LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, OR PUNITIVE DAMAGES, OR FOR ANY LOSS OF
         PROFITS, REVENUE, DATA, GOODWILL, OR BUSINESS OPPORTUNITY ARISING OUT OF OR RELATING TO YOUR USE OF THE SITE OR THESE TERMS,
         EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGES. OUR TOTAL AGGREGATE LIABILITY TO YOU FOR ANY CLAIM ARISING OUT OF THESE TERMS
-        SHALL NOT EXCEED THE GREATER OF (A) THE AMOUNT YOU PAID TO DLE IN THE NINETY (90) DAYS PRIOR TO THE CLAIM OR (B) ONE THOUSAND
+        SHALL NOT EXCEED THE GREATER OF (A) THE AMOUNT YOU PAID TO Blacklist Studios IN THE NINETY (90) DAYS PRIOR TO THE CLAIM OR (B) ONE THOUSAND
         PESOS (₱1,000).
       </P>
 
       <H2>13. Indemnification</H2>
       <P>
-        You agree to indemnify, defend, and hold harmless DLE Entertainment, its officers, directors, employees, artists, and affiliates
+        You agree to indemnify, defend, and hold harmless Blacklist Studios, its officers, directors, employees, artists, and affiliates
         from and against any and all claims, liabilities, damages, losses, and expenses (including reasonable attorneys' fees) arising
         out of or related to: (a) your use of the Site; (b) your violation of these Terms; (c) your violation of any law or third-party
         right; (d) any content you submit or transmit through the Site.
@@ -213,7 +213,7 @@ export default function TermsPage() {
       <H2>18. Entire Agreement</H2>
       <P>
         These Terms, together with our <A href="/privacy">Privacy Policy</A> and any artist-specific agreements you may enter into
-        directly with DLE, constitute the entire agreement between you and DLE Entertainment regarding your use of the Site, and
+        directly with Blacklist Studios, constitute the entire agreement between you and Blacklist Studios regarding your use of the Site, and
         supersede any prior oral or written agreements.
       </P>
 

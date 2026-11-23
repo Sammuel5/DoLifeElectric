@@ -138,13 +138,14 @@ export default function MusicPage() {
 
           {/* Search */}
           <div className="relative mb-4 md:mb-5 max-w-md">
-            <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-white/40" />
+            <Search size={17} className="absolute pointer-events-none text-white/40" style={{ left: 14, top: '50%', transform: 'translateY(-50%)' }} />
             <input
               type="text"
               value={query}
               onChange={e => setQuery(e.target.value)}
               placeholder="Search songs, artists, albums..."
-              className="form-input pl-11 w-full"
+              className="form-input w-full"
+              style={{ paddingLeft: 44 }}
             />
           </div>
 

@@ -1,4 +1,4 @@
-export const metadata = { title: 'Privacy Policy — DLE Entertainment' }
+export const metadata = { title: 'Privacy Policy — Blacklist Studios' }
 
 const H2 = ({ children }) => (
   <h2 className="font-display text-xl md:text-2xl uppercase tracking-wide mt-10" style={{ color: 'var(--text)' }}>
@@ -27,7 +27,7 @@ export default function PrivacyPage() {
       <p className="text-sm" style={{ color: 'var(--text-muted)' }}>Last updated: September 28, 2026</p>
 
       <P>
-        DLE Entertainment ("DLE", "we", "us", or "our") operates <A href="https://dle-entertainment.com">dle-entertainment.com</A> (the "Site").
+        Blacklist Studios ("Blacklist Studios", "we", "us", or "our") operates <A href="https://dle-entertainment.com">dle-entertainment.com</A> (the "Site").
         This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you visit the Site, sign in, stream or
         download music, or send gifts/support to our artists. Please read this policy carefully. By using the Site, you consent to the practices
         described below.
@@ -97,7 +97,7 @@ export default function PrivacyPage() {
         We use Google's OAuth 2.0 service to authenticate sign-ins. We request only the minimal profile scopes (name, email, profile picture).
         We do not access your Google Drive, Gmail, Calendar, or any other Google Account data. You may revoke our access at any time from
         your <A href="https://myaccount.google.com/permissions">Google Account Permissions</A> page. Revoking access will prevent you from
-        signing in to the Site but will not delete your DLE account — contact us to request account deletion.
+        signing in to the Site but will not delete your Blacklist Studios account — contact us to request account deletion.
       </P>
 
       <H2>6. Payment Processing (PayMongo)</H2>

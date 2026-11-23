@@ -10,7 +10,7 @@ const ASSET = {
   xbound: '/uploads/images/home/AboutPage/DLE_Web Asset_X-Bound.webp',
   anghel: '/uploads/images/home/AboutPage/DLE_Web Asset_Anghel.webp',
   section2Bg: '/uploads/images/home/AboutPage/DLE_Web_Section2_BG.webp',
-  logoSm: '/dlelogo/dle-logo-sm.webp',
+  logoSm: '/bl/bl-logo-hero.webp',
 }
 
 function scrollToId(id) {
@@ -112,73 +112,38 @@ export default function AboutPage() {
         />
 
         <div className="relative z-10 flex flex-col items-center justify-center text-center px-5 sm:px-4 w-full h-full hero-inner">
-          {/* About + DLE lockup */}
+          {/* About + Blacklist Studios wordmark */}
           <div
-            className="relative flex items-end justify-center select-none"
-            style={{ marginBottom: 'clamp(4px, 1vw, 14px)' }}
+            className="relative flex flex-col items-center justify-center select-none"
+            style={{ marginBottom: 'clamp(8px, 2vw, 22px)' }}
           >
-            <span
+            <h1
               className="relative leading-none"
               style={{
                 fontFamily: '"Pinyon Script","Great Vibes",cursive',
-                fontSize: 'clamp(64px, 18vw, 220px)',
+                fontSize: 'clamp(72px, 20vw, 260px)',
                 color: '#D9B85C',
                 textShadow: '0 4px 30px rgba(0,0,0,0.6)',
-                marginRight: '-0.06em',
-                transform: 'translateY(-0.06em)',
                 zIndex: 2,
+                margin: 0,
               }}
             >
               About
-            </span>
-            <svg
-              viewBox="0 0 60 60"
-              className="absolute pointer-events-none"
-              style={{
-                width: 'clamp(14px, 3vw, 38px)',
-                height: 'clamp(14px, 3vw, 38px)',
-                left: '53.5%',
-                top: '6%',
-                transform: 'translate(-50%, -50%) rotate(-12deg)',
-                zIndex: 3,
-                filter: 'drop-shadow(0 0 10px rgba(245,222,144,0.9))',
-              }}
-              aria-hidden="true"
-            >
-              <path d="M28 6 L32 24 L50 28 L32 32 L28 50 L24 32 L6 28 L24 24 Z" fill="#F8E9B0" />
-              <path d="M28 14 L30 25 L40 28 L30 31 L28 42 L26 31 L16 28 L26 25 Z" fill="#E6C76A" />
-            </svg>
-            <h1
-              className="font-display font-bold uppercase leading-[0.82] tracking-[0.02em] relative"
-              style={{
-                fontSize: 'clamp(72px, 23vw, 260px)',
-                color: '#E0C060',
-                background: 'none',
-                WebkitTextFillColor: 'initial',
-                WebkitBackgroundClip: 'initial',
-                backgroundClip: 'initial',
-                filter: 'drop-shadow(0 6px 28px rgba(0,0,0,0.55))',
-                zIndex: 1,
-                letterSpacing: '0.01em',
-              }}
-            >
-              DLE
             </h1>
+            <p
+              className="text-white/85 uppercase font-light"
+              style={{
+                fontFamily: '"Montserrat","Inter",sans-serif',
+                fontSize: 'clamp(9px, 2.2vw, 20px)',
+                letterSpacing: '0.38em',
+                textShadow: '0 2px 12px rgba(0,0,0,0.8)',
+                marginTop: 'clamp(2px, 0.6vw, 10px)',
+                paddingLeft: '0.38em',
+              }}
+            >
+              BLACKLIST STUDIOS
+            </p>
           </div>
-
-          <p
-            className="text-white/85 uppercase font-light"
-            style={{
-              fontFamily: '"Montserrat","Inter",sans-serif',
-              fontSize: 'clamp(9px, 2.2vw, 20px)',
-              letterSpacing: '0.38em',
-              textShadow: '0 2px 12px rgba(0,0,0,0.8)',
-              marginTop: '-0.1em',
-              paddingLeft: '0.38em', // optical centering for wide tracking
-            }}
-          >
-            ENTERTAINMENT INC.
-          </p>
 
           {/* Buttons: stacked full-width on mobile, inline on sm+ */}
           <div
@@ -265,7 +230,7 @@ export default function AboutPage() {
         >
           <img
             src={ASSET.logoSm}
-            alt="DLE"
+            alt="Blacklist Studios"
             className="w-auto block"
             style={{
               height: 'clamp(64px, 16vw, 170px)',
@@ -298,7 +263,7 @@ export default function AboutPage() {
                   paddingLeft: '0.3em',
                 }}
               >
-                DLE ENTERTAINMENT
+                BLACKLIST STUDIOS
               </div>
               <div
                 className="uppercase font-medium"
@@ -358,8 +323,8 @@ export default function AboutPage() {
                 maxWidth: '900px',
               }}
             >
-              <span className="text-white/85">DLE — </span>
-              <span className="gold-text">DO LIFE ELECTRIC</span>
+              <span className="text-white/85">BL — </span>
+              <span className="gold-text">BLACKLIST STUDIOS</span>
             </h2>
           </div>
         </div>
@@ -479,7 +444,7 @@ export default function AboutPage() {
                 zIndex: 10,
               }}
             >
-              We build platforms, create opportunities, and power the careers of tomorrow&rsquo;s most compelling talents. From vocal powerhouses to master producers, DLE is the home for artists who refuse to dim their light.
+              We build platforms, create opportunities, and power the careers of tomorrow&rsquo;s most compelling talents. From vocal powerhouses to master producers, Blacklist Studios is the home for artists who refuse to dim their light.
             </p>
           </div>
         </div>
@@ -615,7 +580,7 @@ export default function AboutPage() {
                   <br />opportunities, and power the careers
                   <br />of tomorrow&rsquo;s most compelling
                   <br />talents. From vocal powerhouses to
-                  <br />master producers, DLE is the home for
+                  <br />master producers, Blacklist is the home for
                   <br />artists who refuse to dim their light.
                 </p>
               </div>
@@ -669,7 +634,7 @@ export default function AboutPage() {
         >
           <img
             src={ASSET.xbound}
-            alt="DLE X-Bound"
+            alt="Blacklist Studios X-Bound"
             className="relative w-full"
             style={{
               // Full viewport width up to ultra-wide sizes

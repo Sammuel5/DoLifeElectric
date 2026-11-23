@@ -14,13 +14,13 @@ import { useState, useRef, useEffect } from 'react'
  *   1. Starts loading eagerly when `priority` is true (first-page cards).
  *   2. If the image errors, retries ONCE after 2 seconds (Cloudinary finishes
  *      transcoding within that window >95% of the time).
- *   3. If the retry also fails (or src is empty), shows the DLE shield logo
+ *   3. If the retry also fails (or src is empty), shows the BL logo
  *      as a graceful fallback instead of a torn-page icon.
  *
  * All props are passed through to the underlying <img>, so you can drop this
  * in wherever you'd use a plain <img>.
  */
-export const FALLBACK_IMAGE = '/dlelogo/dle-logo-sm.webp'
+export const FALLBACK_IMAGE = '/bl/bl-logo-sm.webp'
 
 export default function SmartImage({
   src,
@@ -56,7 +56,7 @@ export default function SmartImage({
       }, retryDelay)
       return
     }
-    // Second error (or empty src) → fall back to DLE logo so user sees
+    // Second error (or empty src) → fall back to BL logo so user sees
     // something polished instead of a broken-image icon.
     setErrored(true)
     setCurrentSrc(fallback)

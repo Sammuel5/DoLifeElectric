@@ -7,7 +7,7 @@
 /* ========== Theme variables ==========
    We use CSS custom properties on the root so both dark (default) and light
    modes have their own thoughtfully-designed palettes — not simple color-inversion.
-   Dark = cinematic black + gold (DLE signature).
+   Dark = cinematic black + gold (BL signature).
    Light = warm ivory/parchment + deep charcoal + gold (editorial / premium feel). */
 :root {
   --bg: #0A0A0A;

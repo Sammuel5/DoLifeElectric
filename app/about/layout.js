@@ -1,4 +1,4 @@
-export const metadata = { title: 'About — DLE Entertainment' }
+export const metadata = { title: 'About — Blacklist Studios' }
 
 export default function AboutLayout({ children }) {
   return children

@@ -15,7 +15,7 @@ import toast from 'react-hot-toast'
 import { DEFAULT_TRACK_COVER } from '@/lib/covers'
 
 /* =========================================================================
-   DLE Admin Dashboard — Cinematic, professional, theme-aware.
+   Blacklist Studios Admin Dashboard — Cinematic, professional, theme-aware.
    Tabs: Overview, Artists, Music, Plays & Downloads, Gifts, Announcements, Admins.
    Super admin can grant analytics/announcements permissions so specific admins
    can view those areas. Delete-actions always stay owner-only.
@@ -150,7 +150,7 @@ export default function AdminPage() {
           .admin-mobile table td { font-size: 11px !important; }
           .admin-mobile table td .text-sm { font-size: 12px !important; }
           .admin-mobile table td .text-xs { font-size: 10px !important; }
-          .admin-mobile .form-input { font-size: 16px !important; padding: 10px 12px !important; }
+          .admin-mobile .form-input { font-size: 16px !important; padding: 10px 12px 10px 40px !important; }
           .admin-mobile h1 { word-break: break-word; font-size: 1.5rem !important; }
           .admin-mobile h3 { font-size: 1rem !important; }
           .admin-mobile .btn-gold,
@@ -380,8 +380,8 @@ function SectionTitle({ icon: Icon, title, subtitle, count, right }) {
 function SearchInput({ value, onChange, placeholder }) {
   return (
     <div className="relative mb-3 sm:mb-4">
-      <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: 'var(--text-dim)' }} />
-      <input type="text" placeholder={placeholder} value={value} onChange={onChange} className="form-input pl-10 text-sm" />
+      <Search size={15} className="absolute pointer-events-none" style={{ left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-dim)' }} />
+      <input type="text" placeholder={placeholder} value={value} onChange={onChange} className="form-input text-sm" style={{ paddingLeft: 40 }} />
     </div>
   )
 }
@@ -465,7 +465,7 @@ function IoSSwitch({ on, onChange, disabled }) {
 const DEV_SCRIPTS = {
   unauthenticated: [
     { who: 'dev', text: "Hey. You found the back door." },
-    { who: 'dev', text: "This is DLE Entertainment's admin control panel." },
+    { who: 'dev', text: "This is Blacklist Studios' admin control panel." },
     { who: 'dev', text: "Before I let you in — I need to know who you are." },
   ],
   forbidden: [
@@ -503,7 +503,7 @@ function DevChat({ mode = 'unauthenticated', userEmail, userName }) {
     const bootLines = [
       { delay: 200, text: '> establishing secure channel…', className: 'text-white/40' },
       { delay: 600, text: '> handshake: TLS_ECDHE_RSA_WITH_AES_256_GCM', className: 'text-white/40' },
-      { delay: 1000, text: '> DLE ENTERTAINMENT · INTERNAL CONTROL PANEL', className: 'gold-text font-bold' },
+      { delay: 1000, text: '> BLACKLIST STUDIOS · INTERNAL CONTROL PANEL', className: 'gold-text font-bold' },
       { delay: 1500, text: '> connection encrypted · logs monitored', className: 'text-white/40' },
     ]
     bootLines.forEach((b, i) => {
@@ -725,7 +725,7 @@ function DevChat({ mode = 'unauthenticated', userEmail, userName }) {
             </>
           ) : (
             <>
-              <a href="mailto:ssammuelbarrientos@gmail.com?subject=Admin%20Access%20Request%20-%20DLE%20Entertainment"
+              <a href="mailto:ssammuelbarrientos@gmail.com?subject=Admin%20Access%20Request%20-%20Blacklist%20Studios"
                 className="flex-1 btn-gold py-2.5 text-xs sm:text-sm inline-flex items-center justify-center gap-2 text-center">
                 <MessageSquare size={14} /> Email Sam for Access
               </a>
@@ -739,7 +739,7 @@ function DevChat({ mode = 'unauthenticated', userEmail, userName }) {
 
         {/* Footer line */}
         <p className="text-center text-[10px] font-mono mt-3 tracking-wider" style={{ color: '#3d3830' }}>
-          DLE ENTERTAINMENT · UNAUTHORIZED ACCESS IS LOGGED · v1.0
+          BLACKLIST STUDIOS · UNAUTHORIZED ACCESS IS LOGGED · v1.0
         </p>
       </div>
 
@@ -1525,7 +1525,7 @@ function MusicManager({ tracks, genres, onRefresh }) {
                           {g.trackCount || 0} track{g.trackCount === 1 ? '' : 's'}
                         </span>
                         <span>
-                          {g.coverImage ? '🎨 cover set' : 'no cover (uses DLE logo)'}
+                          {g.coverImage ? '🎨 cover set' : 'no cover (uses BL logo)'}
                         </span>
                         {uploadingGenreCover === g._id && <span className="text-gold">uploading…</span>}
                       </div>
@@ -1614,7 +1614,7 @@ function MusicManager({ tracks, genres, onRefresh }) {
             <label className="block text-[10px] sm:text-xs uppercase tracking-widest mb-2 font-semibold" style={{ color: 'var(--text-dim)' }}>
               Cover Image
               <span className="ml-2 normal-case tracking-normal font-normal" style={{ color: 'var(--text-dim)' }}>
-                (optional — if left blank, uses the genre cover or DLE logo)
+                (optional — if left blank, uses the genre cover or BL logo)
               </span>
             </label>
             <input type="file" accept="image/*" disabled={uploadingCover} onChange={e => uploadFile(e, 'coverImage', 'images')} className="text-[10px] sm:text-xs mb-2 block w-full min-w-0 truncate" style={{ color: 'var(--text-muted)' }} />
@@ -1631,7 +1631,7 @@ function MusicManager({ tracks, genres, onRefresh }) {
                   ? 'Custom cover for this track.'
                   : (form.genreId && sortedGenres.find(g => String(g._id) === String(form.genreId))?.coverImage
                       ? <>Using <strong style={{ color: 'var(--gold)' }}>{sortedGenres.find(g => String(g._id) === String(form.genreId)).name}</strong> genre cover.</>
-                      : 'No cover set — DLE logo will be used.')}
+                      : 'No cover set — BL logo will be used.')}
               </p>
               {form.coverImage && (
                 <button type="button" onClick={() => setForm({ ...form, coverImage: '', coverPublicId: '' })}
@@ -1808,7 +1808,7 @@ function DonationsView({ isSuperAdmin, onRefresh }) {
       const blob = await res.blob()
       const disposition = res.headers.get('content-disposition') || ''
       const match = disposition.match(/filename="?([^"]+)"?/)
-      const filename = match ? match[1] : `DLE-Gifts-${new Date().toISOString().slice(0,10)}.xls`
+      const filename = match ? match[1] : `BL-Gifts-${new Date().toISOString().slice(0,10)}.xls`
       const url = window.URL.createObjectURL(blob)
       const a = document.createElement('a'); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove()
       window.URL.revokeObjectURL(url)
@@ -1900,7 +1900,7 @@ function DonationsView({ isSuperAdmin, onRefresh }) {
       const blob = await res.blob()
       const disposition = res.headers.get('content-disposition') || ''
       const match = disposition.match(/filename="?([^"]+)"?/)
-      const filename = match ? match[1] : `DLE-Gifts-Selected-${ids.length}-${new Date().toISOString().slice(0,10)}.xls`
+      const filename = match ? match[1] : `BL-Gifts-Selected-${ids.length}-${new Date().toISOString().slice(0,10)}.xls`
       const url = window.URL.createObjectURL(blob)
       const a = document.createElement('a'); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove()
       window.URL.revokeObjectURL(url)
@@ -1993,8 +1993,8 @@ function DonationsView({ isSuperAdmin, onRefresh }) {
 
       <div className="flex flex-col gap-2 sm:gap-2.5 mb-4">
         <div className="relative flex-1">
-          <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: 'var(--text-dim)' }} />
-          <input type="text" placeholder="Search fan, email, artist, ref, payment ID…" value={query} onChange={e => setQuery(e.target.value)} className="form-input pl-10 text-sm" />
+          <Search size={15} className="absolute pointer-events-none" style={{ left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-dim)' }} />
+          <input type="text" placeholder="Search fan, email, artist, ref, payment ID…" value={query} onChange={e => setQuery(e.target.value)} className="form-input text-sm" style={{ paddingLeft: 40 }} />
         </div>
         <div className="flex gap-2 items-center flex-wrap sm:flex-nowrap overflow-x-auto no-scrollbar" style={{WebkitOverflowScrolling:"touch"}}>
           {['all', 'completed', 'pending', 'failed', 'refunded'].map(s => (
@@ -2148,7 +2148,7 @@ function DonationsView({ isSuperAdmin, onRefresh }) {
       )}
 
       <p className="text-xs mt-5 text-center" style={{ color: 'var(--text-dim)' }}>
-        💡 All gift funds go to DLE's PayMongo wallet. Distribute to artists manually using this list.
+        💡 All gift funds go to Blacklist Studios' PayMongo wallet. Distribute to artists manually using this list.
         Paid gifts are auto-marked <span style={{ color: '#34d399' }}>completed</span> by PayMongo webhook.
       </p>
     </div>
@@ -2234,7 +2234,7 @@ function MusicActivityView({ isSuperAdmin }) {
       const blob = await res.blob()
       const disposition = res.headers.get('content-disposition') || ''
       const match = disposition.match(/filename="?([^"]+)"?/)
-      const filename = match ? match[1] : `DLE-Music-Activity-${new Date().toISOString().slice(0,10)}.xls`
+      const filename = match ? match[1] : `BL-Music-Activity-${new Date().toISOString().slice(0,10)}.xls`
       const url = window.URL.createObjectURL(blob)
       const a = document.createElement('a'); a.href=url; a.download=filename; document.body.appendChild(a); a.click(); a.remove()
       window.URL.revokeObjectURL(url); toast.success('Exported Excel file')
@@ -2350,8 +2350,8 @@ function MusicActivityView({ isSuperAdmin }) {
 
       <div className="flex flex-col gap-2 sm:gap-2.5 mb-4">
         <div className="relative flex-1">
-          <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: 'var(--text-dim)' }} />
-          <input type="text" placeholder="Search name, email, track, artist…" value={query} onChange={e => setQuery(e.target.value)} className="form-input pl-10 text-sm" />
+          <Search size={15} className="absolute pointer-events-none" style={{ left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-dim)' }} />
+          <input type="text" placeholder="Search name, email, track, artist…" value={query} onChange={e => setQuery(e.target.value)} className="form-input text-sm" style={{ paddingLeft: 40 }} />
         </div>
         <div className="flex gap-2 items-center flex-wrap sm:flex-nowrap overflow-x-auto no-scrollbar" style={{WebkitOverflowScrolling:"touch"}}>
           {[{id:'all',label:'All',icon:Activity},{id:'play',label:'Plays',icon:Play},{id:'download',label:'Downloads',icon:DownloadCloud}].map(f => {
@@ -2488,10 +2488,10 @@ function MusicActivityView({ isSuperAdmin }) {
                     <br /><span className="text-[10px] sm:text-xs" style={{ color: 'var(--text-dim)' }}>{a.userEmail}</span>
                   </td>
                   <td className="p-3 sm:p-4 text-xs sm:text-sm truncate" style={{ maxWidth: 200, color: 'var(--text-muted)' }}>{a.trackTitle}</td>
-                  <td className="p-3 sm:p-4 text-xs sm:text-sm truncate gold-text/90 font-medium" style={{ maxWidth: 160 }}>{a.artistName || 'DLE'}</td>
+                  <td className="p-3 sm:p-4 text-xs sm:text-sm truncate gold-text/90 font-medium" style={{ maxWidth: 160 }}>{a.artistName || 'Blacklist Studios'}</td>
                   {isSuperAdmin && (
                     <td className="p-3 sm:p-4 text-right">
-                      <button onClick={() => deleteOne(a._id, `${isPlay?'Play':'Download'} • ${a.trackTitle} by ${a.artistName||'DLE'} • ${a.userName} (${a.userEmail}) • ${dateStr} ${timeStr}`)}
+                      <button onClick={() => deleteOne(a._id, `${isPlay?'Play':'Download'} • ${a.trackTitle} by ${a.artistName||'Blacklist Studios'} • ${a.userName} (${a.userEmail}) • ${dateStr} ${timeStr}`)}
                         className="p-2 inline-flex items-center justify-center rounded-sm transition-colors hover:bg-red-500/10 text-red-400/60 hover:text-red-400" title="Delete">
                         <X size={13} />
                       </button>

@@ -198,10 +198,10 @@ export default function Navbar() {
       <nav className="relative h-full max-w-[1700px] mx-auto px-4 sm:px-6 md:px-8 lg:px-12 flex items-center justify-between">
 
         {/* =============== MOBILE / TABLET LAYOUT (< lg, i.e. ≤1023px, including landscape phones & iPads) =============== */}
-        {/* Left: shield logo */}
-        <Link href="/" aria-label="DLE Home"
+        {/* Left: BL logo */}
+        <Link href="/" aria-label="Blacklist Studios Home"
           className="lg:hidden flex items-center pointer-events-auto transition-transform hover:scale-[1.05] active:scale-[0.97]">
-          <img src="/dlelogo/dle-logo-sm.webp" alt="DLE Entertainment"
+          <img src="/bl/bl-logo-sm.webp" alt="Blacklist Studios"
             className="h-[34px] sm:h-[40px] w-auto object-contain block"
             style={{
               filter: isDark
@@ -268,10 +268,10 @@ export default function Navbar() {
         </ul>
 
         {/* CENTER LOGO (desktop only) */}
-        <Link href="/" aria-label="DLE Home"
+        <Link href="/" aria-label="Blacklist Studios Home"
           className="hidden lg:block absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-10 pointer-events-auto transition-transform hover:scale-[1.05] active:scale-[0.97]">
-          <img src="/dlelogo/dle-logo-sm.webp" alt="DLE Entertainment"
-            className="h-[60px] xl:h-[68px] w-auto object-contain"
+          <img src="/bl/bl-logo-sm.webp" alt="Blacklist Studios"
+            className="h-[56px] xl:h-[60px] w-auto object-contain"
             style={{ filter: isDark ? 'drop-shadow(0 4px 10px rgba(0,0,0,0.55))' : 'drop-shadow(0 2px 6px rgba(138,117,48,0.25))' }} />
         </Link>
 
@@ -422,15 +422,15 @@ export default function Navbar() {
             className={`absolute inset-0 bg-cover bg-center pointer-events-none ${isDark ? 'opacity-30' : 'opacity-10 mix-blend-multiply'}`}
             style={{ backgroundImage: "url('/dark-texture.webp')" }} />
 
-          {/* Small DLE logo top */}
+          {/* Small BL logo top (mobile menu) */}
           <div className={`relative pt-8 pb-6 px-6 flex flex-col items-center border-b ${isDark ? 'border-gold/20' : 'border-[#E5DFD1]'}`}>
-            <img src="/dlelogo/dle-logo-sm.webp" alt="" className="h-[58px] w-auto object-contain"
+            <img src="/bl/bl-logo-sm.webp" alt="" className="h-[54px] w-auto object-contain"
               style={{
                 filter: isDark
                   ? 'drop-shadow(0 4px 10px rgba(0,0,0,0.55))'
                   : 'drop-shadow(0 2px 8px rgba(138,117,48,0.25))',
               }} />
-            <p className={`mt-2 font-display text-xs tracking-[0.4em] uppercase ${isDark ? 'text-gold' : 'text-[#8A7530]'}`}>DLE Entertainment</p>
+            <p className={`mt-2 font-display text-xs tracking-[0.35em] uppercase ${isDark ? 'text-gold' : 'text-[#8A7530]'}`}>Blacklist Studios</p>
           </div>
 
           {/* Scrollable nav area — fills space, theme toggle and auth pinned at bottom via flex */}

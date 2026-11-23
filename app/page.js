@@ -420,11 +420,11 @@ function HomeContent() {
           >
             {/* TOP: content block — sits above artist so text & buttons are never covered */}
             <div className="flex flex-col items-center text-center w-full relative z-20">
-              {/* Shield logo */}
+              {/* BL logo */}
               <img
-                src="/dlelogo/dle-logo-sm.webp"
-                alt="DLE"
-                className="w-[85px] sm:w-[105px] h-auto"
+                src="/bl/bl-logo-hero.webp"
+                alt="Blacklist Studios"
+                className="w-[90px] sm:w-[110px] h-auto"
                 style={{ filter: 'drop-shadow(0 8px 24px rgba(0,0,0,0.55))' }}
                 fetchPriority="high"
               />
@@ -432,13 +432,13 @@ function HomeContent() {
               <div className="mt-1.5 mb-3 flex flex-col items-center">
                 <p
                   className="font-display font-semibold text-white/90 text-center"
-                  style={{ fontSize: 'clamp(8px, 2.3vw, 11px)', letterSpacing: '0.25em', textShadow: '0 2px 10px rgba(0,0,0,0.6)' }}
+                  style={{ fontSize: 'clamp(8px, 2.3vw, 11px)', letterSpacing: '0.3em', textShadow: '0 2px 10px rgba(0,0,0,0.6)' }}
                 >
-                  D L E   E N T E R T A I N M E N T
+                  B L A C K L I S T   S T U D I O S
                 </p>
                 <p className="text-white/65 text-center mt-0.5"
-                   style={{ fontSize: 'clamp(7px, 1.8vw, 9px)', letterSpacing: '0.15em', textShadow: '0 2px 10px rgba(0,0,0,0.6)' }}>
-                  Live · Create · Perform · Inspire
+                   style={{ fontSize: 'clamp(7px, 1.8vw, 9px)', letterSpacing: '0.2em', textShadow: '0 2px 10px rgba(0,0,0,0.6)' }}>
+                  Live · Create · Dominate · Inspire
                 </p>
               </div>
 
@@ -470,7 +470,7 @@ function HomeContent() {
               {/* Tagline */}
               <p className="text-white/95 mt-2.5 leading-snug font-medium max-w-sm"
                  style={{ fontSize: 'clamp(12px, 3.2vw, 15px)', textShadow: '0 2px 10px rgba(0,0,0,0.8)' }}>
-                Elite infrastructure for artists who choose to Do Life Electric.
+                Elite infrastructure for artists who choose to leave their mark.
               </p>
 
               {/* Buttons — higher z-index so they stay visible and clickable over the character */}
@@ -499,7 +499,7 @@ function HomeContent() {
           <div className="lg:hidden absolute inset-x-0 bottom-0 z-[5] pointer-events-none flex items-end justify-end">
             <img
               src="/uploads/images/home/hero-artist.webp"
-              alt="DLE Artist"
+              alt="Blacklist Studios Artist"
               className="block w-auto"
               style={{
                 height: 'min(62vh, 400px)',
@@ -518,16 +518,16 @@ function HomeContent() {
           >
             <div className="flex flex-col items-start text-left max-w-2xl">
               <div className="flex flex-col items-center w-full">
-                <img src="/dlelogo/dle-logo-sm.webp" alt="DLE" className="w-[240px] h-auto"
+                <img src="/bl/bl-logo-hero.webp" alt="Blacklist Studios" className="w-[220px] h-auto"
                   style={{ filter: 'drop-shadow(0 8px 24px rgba(0,0,0,0.55))' }} />
                 <div className="mt-3 mb-10 flex flex-col items-center">
                   <p className="font-display font-semibold text-white/90 text-sm text-center"
                      style={{ letterSpacing: '0.45em', textShadow: '0 2px 10px rgba(0,0,0,0.6)' }}>
-                    D L E   E N T E R T A I N M E N T
+                    B L A C K L I S T   S T U D I O S
                   </p>
                   <p className="text-white/65 text-[11px] tracking-[0.3em] uppercase mt-1 text-center"
                      style={{ textShadow: '0 2px 10px rgba(0,0,0,0.6)' }}>
-                    Live · Create · Perform · Inspire
+                    Live · Create · Dominate · Inspire
                   </p>
                 </div>
               </div>
@@ -543,7 +543,7 @@ function HomeContent() {
               </div>
               <p className="text-white/90 text-base max-w-md mt-6 leading-snug font-medium text-left"
                  style={{ textShadow: '0 2px 10px rgba(0,0,0,0.7)' }}>
-                Elite infrastructure for artists who choose to<br />Do Life Electric.
+                Elite infrastructure for artists who choose to<br />leave their mark.
               </p>
               <div className="mt-9 flex flex-col gap-3 w-full max-w-[300px]">
                 <a href="#talents" className="btn-hero-gold">Explore the Roster</a>
@@ -556,7 +556,7 @@ function HomeContent() {
           <div className="hidden lg:block absolute right-0 bottom-0 z-20 pointer-events-none">
             <img
               src="/uploads/images/home/hero-artist.webp"
-              alt="DLE Artist"
+              alt="Blacklist Studios Artist"
               className="block w-auto"
               style={{
                 height: 'min(92vh, 500px)',
@@ -588,12 +588,12 @@ function HomeContent() {
             'radial-gradient(ellipse at 50% 0%, rgba(201,168,76,0.10) 0%, rgba(0,0,0,0) 45%), #0A0806',
         }}
       >
-        {/* Subtle DLE watermark shield in background */}
+        {/* Subtle BL watermark in background */}
         <div
           className="pointer-events-none absolute left-1/2 top-0 -translate-x-1/2 opacity-[0.05]"
           aria-hidden="true"
         >
-          <img src="/dlelogo/dle-logo-sm.webp" alt="" className="w-[700px] max-w-none select-none" />
+          <img src="/bl/bl-logo.webp" alt="" className="w-[700px] max-w-none select-none" />
         </div>
         {/* Grain/texture overlay */}
         <div
@@ -621,13 +621,14 @@ function HomeContent() {
           {/* Search + filter bar */}
           <div className="flex flex-col sm:flex-row gap-3 mb-8 md:mb-12 max-w-6xl mx-auto">
             <div className="relative flex-1">
-              <Search size={22} className="absolute left-4 top-1/2 -translate-y-1/2 text-white/50" />
+              <Search size={17} className="absolute pointer-events-none text-white/50" style={{ left: 14, top: '50%', transform: 'translateY(-50%)' }} />
               <input
                 type="text"
                 value={homeQuery}
                 onChange={e => setHomeQuery(e.target.value)}
                 placeholder="Search artists by name, title..."
-                className="form-input pl-12 w-full !bg-black/40 !border-white/20 focus:!border-gold rounded-none"
+                className="form-input w-full !bg-black/40 !border-white/20 focus:!border-gold rounded-none"
+                style={{ paddingLeft: 44 }}
               />
             </div>
             <div className="flex gap-2">

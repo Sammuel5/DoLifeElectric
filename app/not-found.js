@@ -279,7 +279,7 @@ export default function NotFound() {
         </div>
 
         <p className="text-center text-[10px] font-mono mt-3 tracking-wider" style={{ color: '#3d3830' }}>
-          DLE ENTERTAINMENT · 404 · SIGNAL LOST · v1.0
+          BLACKLIST STUDIOS · 404 · SIGNAL LOST · v1.0
         </p>
       </div>
 

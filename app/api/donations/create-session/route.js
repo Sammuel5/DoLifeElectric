@@ -59,7 +59,7 @@ export async function POST(req) {
     const cleanMessage = String(message || '').replace(/<[^>]*>/g, '').slice(0, 500)
 
     // 3. Look up artist
-    let artistName = 'DLE Entertainment (General)'
+    let artistName = 'Blacklist Studios (General)'
     let artistObjId = null
     if (artistId) {
       try {

@@ -15,13 +15,13 @@ export default function Footer() {
           <div className="md:col-span-1">
             <Link href="/" className="inline-block mb-4 group">
               <img
-                src="/dlelogo/dle-logo-sm.webp"
-                alt="DLE Entertainment"
-                className="h-12 w-auto object-contain transition-transform group-hover:scale-105"
+                src="/bl/bl-logo-sm.webp"
+                alt="Blacklist Studios"
+                className="h-14 w-auto object-contain transition-transform group-hover:scale-105"
               />
             </Link>
             <p className="text-sm leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-              Do Life Electric — Elite infrastructure for those who choose to light up the world.
+              Blacklist Studios — Elite infrastructure for artists who choose to leave their mark.
             </p>
           </div>
 
@@ -69,8 +69,8 @@ export default function Footer() {
         </div>
 
         <div className="mt-12 pt-8 flex flex-col md:flex-row justify-between items-center gap-4" style={{ borderTop: '1px solid var(--border)' }}>
-          <p className="text-xs tracking-widest uppercase" style={{ color: 'var(--text-dim)' }}>© {new Date().getFullYear()} DLE Entertainment. All rights reserved.</p>
-          <p className="text-xs" style={{ color: 'var(--text-dim)' }}>Do Life Electric</p>
+          <p className="text-xs tracking-widest uppercase" style={{ color: 'var(--text-dim)' }}>© {new Date().getFullYear()} Blacklist Studios. All rights reserved.</p>
+          <p className="text-xs" style={{ color: 'var(--text-dim)' }}>Blacklist Studios</p>
         </div>
       </div>
     </footer>

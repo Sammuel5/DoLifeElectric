@@ -32,14 +32,14 @@ const DESKTOP_VIDEO_PRELOAD = heroVideoUrl('home-montage.mp4', { width: 1280, bi
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' })
 
 export const metadata = {
-  title: 'DLE Entertainment — Do Life Electric',
-  description: 'Elite entertainment infrastructure for artists who choose to Do Life Electric. Stream music, support artists, and experience the vision.',
+  title: 'Blacklist Studios',
+  description: 'Elite entertainment infrastructure for artists who choose to leave their mark. Stream music, support artists, and experience the vision.',
   metadataBase: new URL(process.env.NEXTAUTH_URL || 'https://dle-entertainment.com'),
   icons: {
     icon: [
-      { url: '/dlelogo/favicon-64.png', sizes: '64x64', type: 'image/png' },
+      { url: '/bl/favicon-64.png', sizes: '64x64', type: 'image/png' },
     ],
-    apple: '/dlelogo/apple-touch-icon.png',
+    apple: '/bl/apple-touch-icon.png',
   },
 }
 
@@ -76,8 +76,8 @@ export default function RootLayout({ children }) {
         <link rel="preconnect" href="https://res.cloudinary.com" crossOrigin="" />
         <link rel="dns-prefetch" href="https://res.cloudinary.com" />
 
-        {/* Preload the small DLE logo so it appears immediately in the hero. */}
-        <link rel="preload" as="image" href="/dlelogo/dle-logo-sm.webp" fetchPriority="high" />
+        {/* Preload the BL logo so it appears immediately in the hero. */}
+        <link rel="preload" as="image" href="/bl/bl-logo-sm.webp" fetchPriority="high" />
 
         {/*
           Preload the hero video POSTER image at high priority. The poster

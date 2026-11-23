@@ -120,7 +120,7 @@ export default function GiftDonation({ artist, onBack, onClose }) {
     const params = new URLSearchParams({
       gift: 'success',
       ref: donationId,
-      artist: artist?.name || 'DLE Entertainment',
+      artist: artist?.name || 'Blacklist Studios',
       artistId: artist?._id || '',
       giftType: giftType.id,
       amount: String(getAmountPesos()),
@@ -160,7 +160,7 @@ export default function GiftDonation({ artist, onBack, onClose }) {
       <h2 className="font-display text-xl sm:text-2xl md:text-3xl text-white uppercase mb-1 leading-tight">
         Send a Gift {artist && <span className="gold-text">to {artist.name}</span>}
       </h2>
-      <p className="text-white/50 text-xs sm:text-sm mb-5 sm:mb-6">All gifts go to DLE Entertainment's secure PayMongo account and are distributed to artists.</p>
+      <p className="text-white/50 text-xs sm:text-sm mb-5 sm:mb-6">All gifts go to Blacklist Studios' secure PayMongo account and are distributed to artists.</p>
 
       {!session && (
         <div className="bg-gold/10 border border-gold/30 p-4 mb-5">

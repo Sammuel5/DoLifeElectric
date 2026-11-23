@@ -145,9 +145,9 @@ export default function ArtistsPage() {
         background: 'radial-gradient(ellipse at 50% 0%, rgba(201,168,76,0.10) 0%, rgba(0,0,0,0) 45%), #0A0806',
       }}
     >
-      {/* DLE watermark */}
+      {/* BL watermark */}
       <div className="pointer-events-none absolute left-1/2 top-0 -translate-x-1/2 opacity-[0.05] z-0" aria-hidden="true">
-        <img src="/dlelogo/dle-logo-sm.webp" alt="" className="w-[700px] max-w-none select-none" />
+        <img src="/bl/bl-logo.webp" alt="" className="w-[700px] max-w-none select-none" />
       </div>
       {/* Noise */}
       <div
@@ -175,13 +175,14 @@ export default function ArtistsPage() {
         {/* Search + filters */}
         <div className="flex flex-col sm:flex-row gap-3 mb-10 md:mb-12 max-w-6xl mx-auto">
           <div className="relative flex-1">
-            <Search size={22} className="absolute left-4 top-1/2 -translate-y-1/2 text-white/50" />
+            <Search size={17} className="absolute pointer-events-none text-white/50" style={{ left: 14, top: '50%', transform: 'translateY(-50%)' }} />
             <input
               type="text"
               value={query}
               onChange={e => setQuery(e.target.value)}
               placeholder="Search artists by name, title..."
-              className="form-input pl-12 w-full !bg-black/40 !border-white/20 focus:!border-gold rounded-none"
+              className="form-input w-full !bg-black/40 !border-white/20 focus:!border-gold rounded-none"
+              style={{ paddingLeft: 44 }}
             />
           </div>
           <div className="flex gap-2">

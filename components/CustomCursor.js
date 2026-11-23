@@ -2,9 +2,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTheme } from './ThemeProvider'
 
-// Custom DLE cursor: gold ring + mini DLE shield logo in center + short fading particle trail.
+// Custom cursor: gold ring + mini BL logo in center + short fading particle trail.
 // Desktop/laptop only — automatically hides on touch devices (mobile/tablet).
-// - Default: ring + gold DLE logo (tinted from the real logo)
+// - Default: ring + gold BL logo (tinted from the real logo)
 // - Hover over clickables: logo grows slightly (subtle scale) + glows gold
 // - Click (mousedown): logo "pops" a little bigger, flashes bright gold glow
 // - Light mode: slightly deeper bronze ring for visibility on ivory/white.
@@ -222,7 +222,7 @@ export default function CustomCursor() {
         }}
       />
 
-      {/* Inner DLE shield logo */}
+      {/* Inner BL logo */}
       <div
         ref={shieldRef}
         aria-hidden="true"
@@ -230,7 +230,7 @@ export default function CustomCursor() {
         style={{
           position: 'fixed',
           top: 0, left: 0,
-          width: 20, height: 20,
+          width: 18, height: 22,
           pointerEvents: 'none',
           zIndex: 10000,
           willChange: 'transform',
@@ -239,7 +239,7 @@ export default function CustomCursor() {
         }}
       >
         <img
-          src="/dlelogo/dle-logo-sm.webp"
+          src="/bl/bl-logo-sm.webp"
           alt=""
           draggable="false"
           className="dle-cursor-logo"

@@ -50,7 +50,7 @@ export default function ThankYouModal({
     low:   '🎁 Gift Received',
     group: '💛 Thank You',
   }[tier] || '🎁 Gift Received'
-  const displayName = artist?.name || 'DLE Entertainment'
+  const displayName = artist?.name || 'Blacklist Studios'
   const giftEmoji = { food: '🍱', clothes: '👗', gift: '🎁', money: '💝' }[giftType] || '🎁'
 
   // Reset state + kick off entrance animation each time the modal opens
@@ -451,7 +451,7 @@ function useSparkles() {
 function FullBleedTextCard({ artist, tierLabel, mounted }) {
   const sparkles = useSparkles()
   const artistImage = artist?.image || ''
-  const artistName = artist?.name || 'DLE Entertainment'
+  const artistName = artist?.name || 'Blacklist Studios'
 
   return (
     <div style={{

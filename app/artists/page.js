@@ -175,13 +175,14 @@ export default function ArtistsPage() {
         {/* Search + filters */}
         <div className="flex flex-col sm:flex-row gap-3 mb-10 md:mb-12 max-w-6xl mx-auto">
           <div className="relative flex-1">
-            <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-white/50 pointer-events-none" />
+            <Search size={17} className="absolute pointer-events-none text-white/50" style={{ left: 14, top: '50%', transform: 'translateY(-50%)' }} />
             <input
               type="text"
               value={query}
               onChange={e => setQuery(e.target.value)}
               placeholder="Search artists by name, title..."
-              className="form-input pl-11 w-full !bg-black/40 !border-white/20 focus:!border-gold rounded-none"
+              className="form-input w-full !bg-black/40 !border-white/20 focus:!border-gold rounded-none"
+              style={{ paddingLeft: 44 }}
             />
           </div>
           <div className="flex gap-2">

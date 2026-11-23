@@ -381,7 +381,7 @@ function SearchInput({ value, onChange, placeholder }) {
   return (
     <div className="relative mb-3 sm:mb-4">
       <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: 'var(--text-dim)' }} />
-      <input type="text" placeholder={placeholder} value={value} onChange={onChange} className="form-input pl-10 text-sm" />
+      <input type="text" placeholder={placeholder} value={value} onChange={onChange} className="form-input pl-11 text-sm" />
     </div>
   )
 }
@@ -1994,7 +1994,7 @@ function DonationsView({ isSuperAdmin, onRefresh }) {
       <div className="flex flex-col gap-2 sm:gap-2.5 mb-4">
         <div className="relative flex-1">
           <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: 'var(--text-dim)' }} />
-          <input type="text" placeholder="Search fan, email, artist, ref, payment ID…" value={query} onChange={e => setQuery(e.target.value)} className="form-input pl-10 text-sm" />
+          <input type="text" placeholder="Search fan, email, artist, ref, payment ID…" value={query} onChange={e => setQuery(e.target.value)} className="form-input pl-11 text-sm" />
         </div>
         <div className="flex gap-2 items-center flex-wrap sm:flex-nowrap overflow-x-auto no-scrollbar" style={{WebkitOverflowScrolling:"touch"}}>
           {['all', 'completed', 'pending', 'failed', 'refunded'].map(s => (
@@ -2351,7 +2351,7 @@ function MusicActivityView({ isSuperAdmin }) {
       <div className="flex flex-col gap-2 sm:gap-2.5 mb-4">
         <div className="relative flex-1">
           <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: 'var(--text-dim)' }} />
-          <input type="text" placeholder="Search name, email, track, artist…" value={query} onChange={e => setQuery(e.target.value)} className="form-input pl-10 text-sm" />
+          <input type="text" placeholder="Search name, email, track, artist…" value={query} onChange={e => setQuery(e.target.value)} className="form-input pl-11 text-sm" />
         </div>
         <div className="flex gap-2 items-center flex-wrap sm:flex-nowrap overflow-x-auto no-scrollbar" style={{WebkitOverflowScrolling:"touch"}}>
           {[{id:'all',label:'All',icon:Activity},{id:'play',label:'Plays',icon:Play},{id:'download',label:'Downloads',icon:DownloadCloud}].map(f => {

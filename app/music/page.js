@@ -138,7 +138,7 @@ export default function MusicPage() {
 
           {/* Search */}
           <div className="relative mb-4 md:mb-5 max-w-md">
-            <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-white/40" />
+            <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-white/40 pointer-events-none" />
             <input
               type="text"
               value={query}

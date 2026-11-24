@@ -360,7 +360,7 @@ export function groupByGenre(tracks, genres = []) {
       key = gid
       name = g.name
       cover = g.coverImage || coverOf(t)
-      artist = `${g.name} · BL Roster`
+      artist = `${g.name} · BLS Roster`
       isGenre = true
     } else {
       key = '__uncategorized__'

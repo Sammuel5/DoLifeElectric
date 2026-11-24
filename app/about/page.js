@@ -323,7 +323,7 @@ export default function AboutPage() {
                 maxWidth: '900px',
               }}
             >
-              <span className="text-white/85">BL — </span>
+              <span className="text-white/85">BLS — </span>
               <span className="gold-text">BLACKLIST STUDIOS</span>
             </h2>
           </div>
@@ -369,15 +369,15 @@ export default function AboutPage() {
               marginBottom: 'clamp(14px,3vw,22px)',
             }}
           >
-            IS AN ELITE ENTERTAINMENT COMPANY
+            An elite entertainment and artist development
             <br />
-            PROVIDING PLATFORM FOR ARTISTS
+            company providing a global platform for
             <br />
-            WHO CHOOSE TO LIGHT UP THE WORLD.
+            exceptional talent to create, perform, and inspire.
           </p>
 
-          {/* === TOP ROW: Anghel (left) + fan-support text (right) === */}
-          <div className="relative w-full flex items-end" style={{ height: 'clamp(200px, 50vw, 320px)' }}>
+          {/* === TOP ROW: Anghel (left) + gifting text (right) === */}
+          <div className="relative w-full flex items-end" style={{ minHeight: 'clamp(280px, 68vw, 440px)', height: 'auto' }}>
             <img
               src={ASSET.anghel}
               alt="Anghel"
@@ -399,7 +399,7 @@ export default function AboutPage() {
               style={{
                 position: 'absolute',
                 right: '10px',
-                top: '30%',
+                top: '5%',
                 width: '56%',
                 fontFamily: '"Montserrat","Inter",sans-serif',
                 fontSize: 'clamp(10px, 2.7vw, 13px)',
@@ -408,12 +408,20 @@ export default function AboutPage() {
                 zIndex: 10,
               }}
             >
-              Gifting platform allows supporter worldwide to send appreciation such as accessories, clothing, and even direct financial rewards to their favorite artists.
+              Our interactive gifting platform allows supporters worldwide
+              to express their appreciation through exclusive giftable
+              animations, personalized digital experiences, and virtual gifts
+              celebrating their favorite artists. Every contribution supports
+              the continued development of our talent, production capabilities,
+              and entertainment platforms. Purchase a preset or order a
+              personalized animation and send your order number in the chat on
+              your viewing platform of choice and watch your beautiful gift
+              come to life right on the screen.
             </p>
           </div>
 
           {/* === BOTTOM ROW: Storm (right) + platforms text (left) === */}
-          <div className="relative w-full flex items-end" style={{ height: 'clamp(200px, 50vw, 320px)', marginTop: 'clamp(6px,2vw,14px)' }}>
+          <div className="relative w-full flex items-end" style={{ minHeight: 'clamp(260px, 62vw, 420px)', height: 'auto', marginTop: 'clamp(6px,2vw,14px)' }}>
             <img
               src={ASSET.storm}
               alt="Storm"
@@ -435,7 +443,7 @@ export default function AboutPage() {
               style={{
                 position: 'absolute',
                 left: '10px',
-                top: '18%',
+                top: '5%',
                 width: '56%',
                 fontFamily: '"Montserrat","Inter",sans-serif',
                 fontSize: 'clamp(10px, 2.7vw, 13px)',
@@ -444,7 +452,13 @@ export default function AboutPage() {
                 zIndex: 10,
               }}
             >
-              We build platforms, create opportunities, and power the careers of tomorrow&rsquo;s most compelling talents. From vocal powerhouses to master producers, Blacklist Studios is the home for artists who refuse to dim their light.
+              We build platforms, create opportunities, and develop the
+              careers of tomorrow&rsquo;s most compelling talent. From
+              vocalists and dancers to musicians, performers, and music
+              producers, Blacklist Studios provides the professional training,
+              creative resources, and industry opportunities necessary to
+              transform exceptional talent into sustainable careers. We are
+              the home of artists who refuse to dim their light.
             </p>
           </div>
         </div>
@@ -484,11 +498,11 @@ export default function AboutPage() {
                 zIndex: 10,
               }}
             >
-               IS AN ELITE ENTERTAINMENT COMPANY
+               An elite entertainment and artist development company
               <br className="hidden sm:block" />
-              PROVIDING PLATFORM FOR ARTISTS
+              providing a global platform for exceptional talent
               <br className="hidden lg:block" />
-              WHO CHOOSE TO LIGHT UP THE WORLD.
+              to create, perform, and inspire.
             </p>
 
             {/* Two-column stage: left half = Anghel + his text, right half = Storm + his text */}
@@ -496,7 +510,7 @@ export default function AboutPage() {
               className="relative w-full grid"
               style={{
                 gridTemplateColumns: '1fr 1fr',
-                height: 'clamp(340px, 40vw, 500px)',
+                height: 'clamp(480px, 52vw, 720px)',
                 marginTop: 'clamp(-50px,-4vw,-30px)',
               }}
             >
@@ -524,7 +538,7 @@ export default function AboutPage() {
                   className="absolute text-white/80 leading-[1.85] text-left"
                   style={{
                     right: '4%',
-                    top: '42%',
+                    top: '45%',
                     transform: 'translateY(-50%)',
                     maxWidth: '340px',
                     width: 'calc(100% - 80px)',
@@ -535,9 +549,15 @@ export default function AboutPage() {
                     zIndex: 10,
                   }}
                 >
-                  Gifting platform allows supporter worldwide
-                  <br />to send appreciation such as accessories, clothing, and
-                  <br />even direct financial rewards to their favorite artists.
+                  Our interactive gifting platform allows supporters worldwide
+                  <br />to express their appreciation through exclusive giftable
+                  <br />animations, personalized digital experiences, and virtual
+                  <br />gifts celebrating their favorite artists. Every contribution
+                  <br />supports the continued development of our talent, production
+                  <br />capabilities, and entertainment platforms. Purchase a preset
+                  <br />or order a personalized animation and send your order number
+                  <br />in the chat on your viewing platform of choice and watch your
+                  <br />beautiful gift come to life right on the screen.
                 </p>
               </div>
 
@@ -565,7 +585,7 @@ export default function AboutPage() {
                   className="absolute text-white/80 leading-[1.85] text-right"
                   style={{
                     left: '4%',
-                    top: '52%',
+                    top: '45%',
                     transform: 'translateY(-50%)',
                     maxWidth: '340px',
                     width: 'calc(100% - 80px)',
@@ -576,12 +596,13 @@ export default function AboutPage() {
                     zIndex: 10,
                   }}
                 >
-                  We build platforms, create
-                  <br />opportunities, and power the careers
-                  <br />of tomorrow&rsquo;s most compelling
-                  <br />talents. From vocal powerhouses to
-                  <br />master producers, Blacklist is the home for
-                  <br />artists who refuse to dim their light.
+                  We build platforms, create opportunities, and develop the
+                  <br />careers of tomorrow&rsquo;s most compelling talent. From
+                  <br />vocalists and dancers to musicians, performers, and music
+                  <br />producers, Blacklist Studios provides the professional
+                  <br />training, creative resources, and industry opportunities
+                  <br />necessary to transform exceptional talent into sustainable
+                  <br />careers. We are the home of artists who refuse to dim their light.
                 </p>
               </div>
             </div>

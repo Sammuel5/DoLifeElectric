@@ -1525,7 +1525,7 @@ function MusicManager({ tracks, genres, onRefresh }) {
                           {g.trackCount || 0} track{g.trackCount === 1 ? '' : 's'}
                         </span>
                         <span>
-                          {g.coverImage ? '🎨 cover set' : 'no cover (uses BL logo)'}
+                          {g.coverImage ? '🎨 cover set' : 'no cover (uses BLS logo)'}
                         </span>
                         {uploadingGenreCover === g._id && <span className="text-gold">uploading…</span>}
                       </div>
@@ -1614,7 +1614,7 @@ function MusicManager({ tracks, genres, onRefresh }) {
             <label className="block text-[10px] sm:text-xs uppercase tracking-widest mb-2 font-semibold" style={{ color: 'var(--text-dim)' }}>
               Cover Image
               <span className="ml-2 normal-case tracking-normal font-normal" style={{ color: 'var(--text-dim)' }}>
-                (optional — if left blank, uses the genre cover or BL logo)
+                (optional — if left blank, uses the genre cover or BLS logo)
               </span>
             </label>
             <input type="file" accept="image/*" disabled={uploadingCover} onChange={e => uploadFile(e, 'coverImage', 'images')} className="text-[10px] sm:text-xs mb-2 block w-full min-w-0 truncate" style={{ color: 'var(--text-muted)' }} />
@@ -1631,7 +1631,7 @@ function MusicManager({ tracks, genres, onRefresh }) {
                   ? 'Custom cover for this track.'
                   : (form.genreId && sortedGenres.find(g => String(g._id) === String(form.genreId))?.coverImage
                       ? <>Using <strong style={{ color: 'var(--gold)' }}>{sortedGenres.find(g => String(g._id) === String(form.genreId)).name}</strong> genre cover.</>
-                      : 'No cover set — BL logo will be used.')}
+                      : 'No cover set — BLS logo will be used.')}
               </p>
               {form.coverImage && (
                 <button type="button" onClick={() => setForm({ ...form, coverImage: '', coverPublicId: '' })}
@@ -1808,7 +1808,7 @@ function DonationsView({ isSuperAdmin, onRefresh }) {
       const blob = await res.blob()
       const disposition = res.headers.get('content-disposition') || ''
       const match = disposition.match(/filename="?([^"]+)"?/)
-      const filename = match ? match[1] : `BL-Gifts-${new Date().toISOString().slice(0,10)}.xls`
+      const filename = match ? match[1] : `BLS-Gifts-${new Date().toISOString().slice(0,10)}.xls`
       const url = window.URL.createObjectURL(blob)
       const a = document.createElement('a'); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove()
       window.URL.revokeObjectURL(url)
@@ -1900,7 +1900,7 @@ function DonationsView({ isSuperAdmin, onRefresh }) {
       const blob = await res.blob()
       const disposition = res.headers.get('content-disposition') || ''
       const match = disposition.match(/filename="?([^"]+)"?/)
-      const filename = match ? match[1] : `BL-Gifts-Selected-${ids.length}-${new Date().toISOString().slice(0,10)}.xls`
+      const filename = match ? match[1] : `BLS-Gifts-Selected-${ids.length}-${new Date().toISOString().slice(0,10)}.xls`
       const url = window.URL.createObjectURL(blob)
       const a = document.createElement('a'); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove()
       window.URL.revokeObjectURL(url)
@@ -2234,7 +2234,7 @@ function MusicActivityView({ isSuperAdmin }) {
       const blob = await res.blob()
       const disposition = res.headers.get('content-disposition') || ''
       const match = disposition.match(/filename="?([^"]+)"?/)
-      const filename = match ? match[1] : `BL-Music-Activity-${new Date().toISOString().slice(0,10)}.xls`
+      const filename = match ? match[1] : `BLS-Music-Activity-${new Date().toISOString().slice(0,10)}.xls`
       const url = window.URL.createObjectURL(blob)
       const a = document.createElement('a'); a.href=url; a.download=filename; document.body.appendChild(a); a.click(); a.remove()
       window.URL.revokeObjectURL(url); toast.success('Exported Excel file')

@@ -348,6 +348,12 @@ export default function Navbar() {
                         Admin Dashboard
                       </Link>
                     )}
+                    <Link role="menuitem" href="/support/history" onClick={() => setUserMenuOpen(false)}
+                      className={`flex items-center gap-3 px-5 py-3.5 font-display uppercase tracking-[0.15em] text-base transition-colors ${
+                        isDark ? 'text-white hover:bg-gold/10 hover:text-gold' : 'text-[#1A1713] hover:bg-[#f5ecd4] hover:text-[#8A7530]'
+                      }`}>
+                      Gift History
+                    </Link>
                     {/* Theme toggle row inside dropdown */}
                     <div role="menuitem" className={
                       (isAdmin ? 'border-t ' : '') +
@@ -480,6 +486,12 @@ export default function Navbar() {
                     Admin Dashboard
                   </Link>
                 )}
+                <Link href="/support/history" onClick={() => setMobileOpen(false)}
+                  className={`block w-full text-left px-2 py-3 font-display uppercase tracking-[0.12em] transition-colors ${
+                    isDark ? 'text-white hover:text-gold' : 'text-[#1A1713] hover:text-[#8A7530]'
+                  }`}>
+                  Gift History
+                </Link>
                 {/* Mobile theme toggle — lives in the account block, matching
                     the desktop dropdown layout. Border separates it from the
                     items above and below. */}

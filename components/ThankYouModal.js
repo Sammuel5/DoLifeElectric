@@ -714,7 +714,7 @@ function paymentMethodLabel(receipt) {
   return `${providerLabel} — ${known[method] || method}`
 }
 
-function ReceiptOverlay({ receipt, loading, error, fallback, onClose, onRetry }) {
+export function ReceiptOverlay({ receipt, loading, error, fallback, onClose, onRetry, closeLabel = 'Back to Thank-You' }) {
   const isPaid = receipt?.status === 'completed'
   const giftLabel = GIFT_TYPES[receipt?.giftType || fallback?.giftType]?.label
     || (receipt?.giftType || fallback?.giftType || 'Support Gift')
@@ -739,7 +739,7 @@ function ReceiptOverlay({ receipt, loading, error, fallback, onClose, onRetry })
     <div
       onClick={e => e.stopPropagation()}
       style={{
-        position: 'absolute', inset: 0, zIndex: 20,
+        position: 'fixed', inset: 0, zIndex: 9999,
         background: 'rgba(0,0,0,0.82)',
         display: 'flex', alignItems: 'flex-start', justifyContent: 'center',
         overflowY: 'auto', padding: '1.5rem 1rem 2.5rem',
@@ -892,7 +892,7 @@ function ReceiptOverlay({ receipt, loading, error, fallback, onClose, onRetry })
             backdropFilter: 'blur(6px)', WebkitBackdropFilter: 'blur(6px)',
           }}
         >
-          <CheckCircle2 size={16} /> Back to Thank-You
+          <CheckCircle2 size={16} /> {closeLabel}
         </button>
       </div>
 

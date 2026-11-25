@@ -1,14 +1,17 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { Heart, Lock, Package, Play, Search, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Heart, Lock, Package, Play, Search, X } from 'lucide-react'
 import ProductPurchase from '@/components/ProductPurchase'
 import SmartImage from '@/components/SmartImage'
+
+const PRODUCTS_PER_PAGE = 20
 
 export default function SupportPage() {
   const [products, setProducts] = useState([])
   const [loadingProducts, setLoadingProducts] = useState(true)
   const [query, setQuery] = useState('')
+  const [page, setPage] = useState(1)
   const [detailProduct, setDetailProduct] = useState(null)
   const [selectedProduct, setSelectedProduct] = useState(null)
 
@@ -44,6 +47,29 @@ export default function SupportPage() {
       return priceDiff || Number(a.order || 0) - Number(b.order || 0)
     })
   }, [products, query])
+
+  const totalPages = Math.max(1, Math.ceil(filteredProducts.length / PRODUCTS_PER_PAGE))
+  const currentPage = Math.min(page, totalPages)
+  const pagedProducts = useMemo(() => {
+    const start = (currentPage - 1) * PRODUCTS_PER_PAGE
+    return filteredProducts.slice(start, start + PRODUCTS_PER_PAGE)
+  }, [filteredProducts, currentPage])
+
+  useEffect(() => {
+    setPage(1)
+  }, [query])
+
+  useEffect(() => {
+    if (page > totalPages) setPage(totalPages)
+  }, [page, totalPages])
+
+  const changePage = nextPage => {
+    const safePage = Math.max(1, Math.min(nextPage, totalPages))
+    setPage(safePage)
+    window.setTimeout(() => {
+      document.getElementById('product-grid')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }, 0)
+  }
 
   const buyProduct = product => {
     setDetailProduct(null)
@@ -130,10 +156,36 @@ export default function SupportPage() {
               {query && <button onClick={() => setQuery('')} className="mt-3 text-gold text-xs uppercase tracking-widest hover:text-white">Clear search</button>}
             </div>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4">
-              {filteredProducts.map((product, index) => (
-                <ProductCard key={product._id || product.name} product={product} priority={index < 6} onDetails={() => setDetailProduct(product)} />
-              ))}
+            <div id="product-grid" className="scroll-mt-24">
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4">
+                {pagedProducts.map((product, index) => (
+                  <ProductCard key={product._id || product.name} product={product} priority={currentPage === 1 && index < 6} onDetails={() => setDetailProduct(product)} />
+                ))}
+              </div>
+
+              {totalPages > 1 && (
+                <nav aria-label="Gift pages" className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 mt-7 sm:mt-9">
+                  <button
+                    type="button"
+                    onClick={() => changePage(currentPage - 1)}
+                    disabled={currentPage === 1}
+                    className="inline-flex items-center justify-center gap-1.5 min-h-10 px-4 border border-white/15 text-white/70 hover:text-gold hover:border-gold/60 disabled:opacity-35 disabled:cursor-not-allowed text-[10px] sm:text-xs uppercase tracking-widest font-semibold"
+                  >
+                    <ChevronLeft size={15} /> Previous
+                  </button>
+                  <span className="text-white/55 text-[10px] sm:text-xs uppercase tracking-[0.16em]" aria-live="polite">
+                    Page {currentPage} of {totalPages} · {PRODUCTS_PER_PAGE} per page
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => changePage(currentPage + 1)}
+                    disabled={currentPage === totalPages}
+                    className="inline-flex items-center justify-center gap-1.5 min-h-10 px-4 border border-white/15 text-white/70 hover:text-gold hover:border-gold/60 disabled:opacity-35 disabled:cursor-not-allowed text-[10px] sm:text-xs uppercase tracking-widest font-semibold"
+                  >
+                    Next <ChevronRight size={15} />
+                  </button>
+                </nav>
+              )}
             </div>
           )}
         </section>

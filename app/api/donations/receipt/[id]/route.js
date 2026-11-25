@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
-import { authOptions } from '@/lib/auth'
+import { authOptions, norm } from '@/lib/auth'
 import mongoose from 'mongoose'
 import dbConnect from '@/lib/dbConnect'
 import { getUsdToPhpRate, phpToUsd } from '@/lib/currency'
@@ -26,9 +26,13 @@ export async function GET(req, { params }) {
     const donation = await Donation.findById(id).lean()
     if (!donation) return NextResponse.json({ error: 'Not found' }, { status: 404 })
 
-    const isOwner = session?.user?.id && String(donation.userId) === String(session.user.id)
+    const isOwnerById = session?.user?.id && String(donation.userId) === String(session.user.id)
+    // Email fallback supports older records or sessions whose provider subject
+    // changed while still keeping the receipt scoped to the signed-in buyer.
+    const isOwnerByEmail = session?.user?.email
+      && norm(donation.userEmail) === norm(session.user.email)
     const isAdmin = !!session?.user?.isAdmin
-    if (!isOwner && !isAdmin) {
+    if (!isOwnerById && !isOwnerByEmail && !isAdmin) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 403 })
     }
 

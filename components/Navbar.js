@@ -28,7 +28,7 @@ const LEFT_LINKS  = [
 const RIGHT_LINKS = [
   { label: 'ARTIST',  href: '/artists' },
   { label: 'MUSIC',   href: '/music'   },
-  { label: 'SUPPORT', href: '/artists#support' },
+  { label: 'SUPPORT', href: '/support' },
 ]
 
 // Desktop kicks in at 1024px (lg) so phones + tablets (even landscape) stay on mobile nav.

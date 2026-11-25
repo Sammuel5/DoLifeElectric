@@ -95,7 +95,7 @@ export async function POST(req) {
     if (!data.artistId || data.artistId === '' || data.artistId === 'undefined') data.artistId = null
     else data.artistId = sanitizeObjectId(data.artistId)
 
-    if (!data.artistName || data.artistName.trim() === '') data.artistName = 'DLE Entertainment'
+    if (!data.artistName || data.artistName.trim() === '') data.artistName = 'Blacklist Studios'
 
     data.genreId = sanitizeObjectId(data.genreId)
     let genreDoc = null

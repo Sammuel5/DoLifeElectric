@@ -223,7 +223,7 @@ export default function AboutPage() {
         <div
           className="absolute left-1/2 pointer-events-none"
           style={{
-            top: 0,
+            top: -35,
             transform: 'translate(-50%, -50%)',
             zIndex: 30,
           }}
@@ -233,7 +233,7 @@ export default function AboutPage() {
             alt="Blacklist Studios"
             className="w-auto block"
             style={{
-              height: 'clamp(64px, 16vw, 170px)',
+              height: 'clamp(54px, 16vw, 170px)',
               filter:
                 'drop-shadow(0 8px 24px rgba(0,0,0,0.85)) contrast(1.15) brightness(1.05) sepia(0.25) saturate(1.2) hue-rotate(-5deg)',
             }}
@@ -271,7 +271,7 @@ export default function AboutPage() {
                   fontSize: 'clamp(5.5px, 0.9vw, 9px)',
                   color: 'rgba(201,168,76,0.4)',
                   letterSpacing: '0.25em',
-                  marginTop: 'clamp(3px, 0.6vw, 8px)',
+                  marginTop: 'clamp(-10px, 0.6vw, 8px)',
                   paddingLeft: '0.25em',
                 }}
               >

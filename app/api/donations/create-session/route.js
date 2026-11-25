@@ -5,6 +5,9 @@ import dbConnect from '@/lib/dbConnect'
 import { createPayMongoLink, GIFT_TYPES, pesosToCentavos, isPayMongoConfigured } from '@/lib/paymongo'
 import Donation from '@/models/Donation'
 import Artist from '@/models/Artist'
+import Product from '@/models/Product'
+import { assignUniqueShortCode } from '@/lib/shortCode'
+import { getUsdToPhpRate, getProductPricePesos, getProductUsdCents } from '@/lib/currency'
 
 export const dynamic = 'force-dynamic'
 
@@ -37,18 +40,36 @@ export async function POST(req) {
 
     const body = await req.json().catch(() => ({}))
     const {
-      artistId, giftType, amountPesos, message = '', paymentMethod = 'card',
+      artistId, productId, giftType: requestedGiftType, amountPesos, message = '', paymentMethod = 'card',
     } = body
 
-    // 2. Validation
-    if (!giftType || !GIFT_TYPES[giftType]) {
+    // 2. A product purchase always uses the server-side catalog price. The
+    // browser may never choose or modify a product's amount.
+    let product = null
+    let fx = null
+    let productUsdCents = 0
+    if (productId) {
+      const mongoose = await import('mongoose')
+      if (!mongoose.default.Types.ObjectId.isValid(productId)) {
+        return NextResponse.json({ error: 'Invalid product.' }, { status: 400 })
+      }
+      product = await Product.findOne({ _id: productId, active: true })
+      if (!product) return NextResponse.json({ error: 'This product is no longer available.' }, { status: 404 })
+      fx = await getUsdToPhpRate()
+      productUsdCents = getProductUsdCents(product, fx.rate)
+    }
+
+    let giftType = product ? 'gift' : requestedGiftType
+    let amount = product ? getProductPricePesos(product, fx.rate) : null
+
+    // Existing artist/general-support flow remains unchanged when productId is absent.
+    if (!product && (!giftType || !GIFT_TYPES[giftType])) {
       return NextResponse.json({ error: 'Invalid gift type.' }, { status: 400 })
     }
-    // Ensure amount is a finite number (reject strings, NaN, objects, etc.)
-    if (typeof amountPesos !== 'number' || !Number.isFinite(amountPesos)) {
+    if (!product && (typeof amountPesos !== 'number' || !Number.isFinite(amountPesos))) {
       return NextResponse.json({ error: 'Invalid amount.' }, { status: 400 })
     }
-    const amount = Math.round(amountPesos * 100) / 100 // round to 2 decimals
+    if (!product) amount = Math.round(amountPesos * 100) / 100
     if (amount < 1) {
       return NextResponse.json({ error: 'Minimum gift amount is ₱1.00' }, { status: 400 })
     }
@@ -58,10 +79,10 @@ export async function POST(req) {
     // Sanitize message — strip HTML tags and enforce length
     const cleanMessage = String(message || '').replace(/<[^>]*>/g, '').slice(0, 500)
 
-    // 3. Look up artist
-    let artistName = 'Blacklist Studios (General)'
+    // 3. Look up artist only for the legacy artist-support flow.
+    let artistName = product ? 'Blacklist Studios' : 'Blacklist Studios (General)'
     let artistObjId = null
-    if (artistId) {
+    if (!product && artistId) {
       try {
         const mongoose = await import('mongoose')
         if (mongoose.default.Types.ObjectId.isValid(artistId)) {
@@ -78,7 +99,9 @@ export async function POST(req) {
 
     // 4. Build description shown on PayMongo checkout page (strip any control chars)
     const shortMsg = cleanMessage.slice(0, 80)
-    const description = `${giftInfo.emoji} ${giftInfo.label} for ${artistName}${shortMsg ? ` — "${shortMsg}"` : ''}`
+    const description = product
+      ? `🎁 ${product.name}${shortMsg ? ` — "${shortMsg}"` : ''}`
+      : `${giftInfo.emoji} ${giftInfo.label} for ${artistName}${shortMsg ? ` — "${shortMsg}"` : ''}`
 
     // 5. Create PENDING donation record first (reference_number for PayMongo link)
     const donation = await Donation.create({
@@ -87,6 +110,13 @@ export async function POST(req) {
       userName: session.user.name || '',
       artistId: artistObjId,
       artistName,
+      productId: product?._id || null,
+      productName: product?.name || '',
+      productImageUrl: product?.imageUrl || '',
+      productVideoUrl: product?.videoUrl || '',
+      productPriceUsdCents: product ? productUsdCents : 0,
+      exchangeRate: product ? fx.rate : null,
+      quantity: 1,
       giftType,
       amount: 0, // will be set when PayMongo confirms (we store in centavos)
       currency: 'php',
@@ -146,7 +176,10 @@ export async function POST(req) {
     // artistName, giftType and amountPesos so the ThankYouModal can pick the right
     // tier and mode (group video vs solo text-card vs high/mid/low videos) without an
     // extra round-trip.
-    const successUrl = `${cleanOrigin}/?gift=success&ref=${donation._id}&artist=${encodeURIComponent(artistName)}&artistId=${artistObjId || ''}&giftType=${giftType}&amount=${amount}`
+    const productQuery = product
+      ? `&productId=${product._id}&product=${encodeURIComponent(product.name)}`
+      : ''
+    const successUrl = `${cleanOrigin}/?gift=success&ref=${donation._id}&artist=${encodeURIComponent(artistName)}&artistId=${artistObjId || ''}&giftType=${giftType}&amount=${amount}${productQuery}`
     const cancelUrl = `${cleanOrigin}/?gift=cancelled&ref=${donation._id}`
 
     console.log('[create-session] PayMongo redirect URLs:', {
@@ -185,13 +218,22 @@ export async function POST(req) {
       checkout_url: link.checkout_url,
       reference_number: link.reference_number,
       amount_requested_pesos: amount,
+      product_id: product?._id?.toString?.() || '',
+      product_name: product?.name || '',
+      product_price_usd_cents: productUsdCents,
+      exchange_rate_usd_php: product ? fx.rate : null,
     }
     donation.amount = amountCentavos
-    await donation.save()
+    await assignUniqueShortCode(donation) // generates + saves with unique shortCode
 
     return NextResponse.json({
       url: link.checkout_url,
       donationId: donation._id,
+      shortCode: donation.shortCode,
+      productId: product?._id || null,
+      productName: product?.name || '',
+      priceUsd: product ? productUsdCents / 100 : null,
+      exchangeRate: product ? fx.rate : null,
       provider: 'paymongo',
     })
   } catch (e) {

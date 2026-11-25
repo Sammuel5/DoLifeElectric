@@ -30,6 +30,10 @@ export async function POST(req) {
       videos: 'artists',
       genres: 'music',
       announcements: 'announcements',
+      // Product assets are managed with the Gifts/Donations permission,
+      // separate from artist roster uploads.
+      'product-images': 'donations',
+      'product-videos': 'donations',
     }
     const perm = folderPermMap[folder] || 'artists'
     const auth = await requirePermission(perm)
@@ -46,6 +50,8 @@ export async function POST(req) {
       videos: 100 * 1024 * 1024,
       genres: 10 * 1024 * 1024, // genre cover images (10MB)
       announcements: 20 * 1024 * 1024, // 20MB — covers large posters + short videos
+      'product-images': 10 * 1024 * 1024,
+      'product-videos': 100 * 1024 * 1024,
     }
     const maxSize = maxSizes[folder] || 10 * 1024 * 1024
     if (file.size && file.size > maxSize) {
@@ -89,6 +95,8 @@ export async function POST(req) {
       videos:         ['.mp4', '.webm', '.mov', '.m4v'],
       genres:         ['.jpg', '.jpeg', '.png', '.webp', '.gif'], // genre cover images
       announcements:  ['.jpg', '.jpeg', '.png', '.webp', '.gif', '.mp4', '.webm', '.mov'],
+      'product-images': ['.jpg', '.jpeg', '.png', '.webp', '.gif'],
+      'product-videos': ['.mp4', '.webm', '.mov', '.m4v'],
     }
     const allowed = allowedExts[folder] || allowedExts.images
     if (!allowed.includes(ext)) {
@@ -123,10 +131,15 @@ export async function POST(req) {
         let cloudSub = ''
         if (folder === 'announcements') cloudSub = 'announcements'
         else if (folder === 'genres') cloudSub = 'genres'
+        else if (folder === 'product-images' || folder === 'product-videos') cloudSub = 'products'
         else if (subfolder) cloudSub = subfolder
         const result = await uploadToCloudinary(buffer, {
           folder: cloudFolder,
           subfolder: cloudSub,
+          // Product gift images have their own fixed Cloudinary folder so
+          // they are easy to find in the Media Library:
+          // dle-entertainment/images/Gifts Image/<file>
+          cloudPath: folder === 'product-images' ? 'dle-entertainment/images/Gifts Image' : '',
           filename: originalName,
         })
         if (result?.url) {

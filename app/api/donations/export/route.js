@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth'
 import { authOptions, SUPER_ADMIN, norm } from '@/lib/auth'
 import dbConnect from '@/lib/dbConnect'
 import Donation from '@/models/Donation'
+import { getUsdToPhpRate, phpToUsd } from '@/lib/currency'
 import 'server-only'
 
 export const dynamic = 'force-dynamic'
@@ -24,6 +25,16 @@ function phpCell(amountCentavos) {
   const pesos = ((amountCentavos || 0) / 100).toFixed(2)
   // mso-number-format tells Excel to treat this as a number with ₱ currency symbol
   return `<td style="mso-number-format:&quot;₱&quot;\\#\\,\\#0\\.00">${pesos}</td>`
+}
+
+function usdCell(amountUsd) {
+  const usd = Number(amountUsd || 0).toFixed(2)
+  return `<td style="mso-number-format:&quot;$&quot;\\#\\,\\#0\\.00">${usd}</td>`
+}
+
+function donationUsd(donation, rate) {
+  if (Number(donation?.productPriceUsdCents || 0) > 0) return Number(donation.productPriceUsdCents) / 100
+  return phpToUsd(Number(donation?.amount || 0) / 100, donation?.exchangeRate || rate)
 }
 
 function dateCell(d) {
@@ -101,11 +112,12 @@ export async function GET(req) {
     }
 
     const donations = await Donation.find(query).sort({ createdAt: -1 }).limit(10000).lean()
+    const fxRate = (await getUsdToPhpRate()).rate
 
     const dateStamp = new Date().toISOString().slice(0, 10)
     const filename = idsParam
-      ? `DLE-Gifts-Selected-${donations.length}-${dateStamp}.xls`
-      : `DLE-Gifts-${dateStamp}${status !== 'all' ? `-${status}` : ''}.xls`
+      ? `BLS-Gifts-Selected-${donations.length}-${dateStamp}.xls`
+      : `BLS-Gifts-${dateStamp}${status !== 'all' ? `-${status}` : ''}.xls`
 
     // Summary totals
     const totalCompleted = donations
@@ -117,7 +129,7 @@ export async function GET(req) {
     const countFailed = donations.filter(d => d.status === 'failed').length
     const countRefunded = donations.filter(d => d.status === 'refunded').length
 
-    const headerCells = ['Date','Reference No','Payment ID','Status','Fan Name','Fan Email','Artist','Gift Type','Amount (PHP)','Payment Method','Message','Paid Date']
+    const headerCells = ['Date','Order Code','Reference No','Payment ID','Status','Fan Name','Fan Email','Artist','Product / Gift Type','Amount (USD)','Amount (PHP)','FX Rate (USD/PHP)','Payment Method','Message','Paid Date']
 
     const rows = donations.map(d => {
       // Reference No: PayMongo reference, PayPal reference, or pending
@@ -136,15 +148,18 @@ export async function GET(req) {
         : (d.paymentMethod || d.provider || 'PayMongo')
       const cells = [
         dateCell(d.createdAt),
+        `<td style="mso-number-format:\\@">${escapeHtml(d.shortCode || '')}</td>`,
         `<td style="mso-number-format:\\@">${escapeHtml(refNo)}</td>`,
         `<td style="mso-number-format:\\@">${escapeHtml(payId)}</td>`,
         `<td>${escapeHtml((d.status || '').charAt(0).toUpperCase() + (d.status || '').slice(1))}</td>`,
         `<td>${escapeHtml(d.userName || '')}</td>`,
         `<td>${escapeHtml(d.userEmail || '')}</td>`,
         `<td>${escapeHtml(d.artistName || '')}</td>`,
-        `<td>${escapeHtml(GIFT_LABELS[d.giftType] || d.giftType || '')}</td>`,
+        `<td>${escapeHtml(d.productName || GIFT_LABELS[d.giftType] || d.giftType || '')}</td>`,
+        usdCell(donationUsd(d, fxRate)),
         phpCell(d.amount),
-        `<td>${escapeHtml(method)}</td>`,
+        `<td>${Number(d.exchangeRate || fxRate).toFixed(4)}</td>`,
+        `<td>${escapeHtml(method)}</td>`, 
         `<td>${escapeHtml(d.message || '')}</td>`,
         dateCell(d.paidAt),
       ].join('')
@@ -188,11 +203,11 @@ export async function GET(req) {
   <thead><tr>${headerCells.map(h => `<th>${escapeHtml(h)}</th>`).join('')}</tr></thead>
   <tbody>${rows}</tbody>
   <tfoot>
-    <tr class="summary total"><td colspan="8" style="text-align:right">TOTAL COMPLETED:</td>${phpCell(totalCompleted)}<td colspan="3"></td></tr>
-    <tr class="summary"><td colspan="8" style="text-align:right">Completed count:</td><td>${countCompleted}</td><td colspan="3"></td></tr>
-    <tr class="summary"><td colspan="8" style="text-align:right">Pending:</td><td>${countPending}</td><td colspan="3"></td></tr>
-    <tr class="summary"><td colspan="8" style="text-align:right">Failed:</td><td>${countFailed}</td><td colspan="3"></td></tr>
-    <tr class="summary"><td colspan="8" style="text-align:right">Refunded:</td><td>${countRefunded}</td><td colspan="3"></td></tr>
+    <tr class="summary total"><td colspan="9" style="text-align:right">TOTAL COMPLETED:</td>${usdCell(donations.filter(d => d.status === 'completed').reduce((s, d) => s + donationUsd(d, fxRate), 0))}${phpCell(totalCompleted)}<td colspan="4"></td></tr>
+    <tr class="summary"><td colspan="9" style="text-align:right">Completed count:</td><td>${countCompleted}</td><td colspan="4"></td></tr>
+    <tr class="summary"><td colspan="9" style="text-align:right">Pending:</td><td>${countPending}</td><td colspan="4"></td></tr>
+    <tr class="summary"><td colspan="9" style="text-align:right">Failed:</td><td>${countFailed}</td><td colspan="4"></td></tr>
+    <tr class="summary"><td colspan="9" style="text-align:right">Refunded:</td><td>${countRefunded}</td><td colspan="4"></td></tr>
   </tfoot>
 </table>
 </body></html>`

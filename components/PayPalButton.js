@@ -14,6 +14,8 @@ import { isPayPalConfigured, getPayPalClientId, getPayPalEnvironment } from '@/l
  */
 export default function PayPalButton({
   artist,
+  productId = null,
+  productName = '',
   giftType,
   amountPesos,
   message,
@@ -72,6 +74,8 @@ export default function PayPalButton({
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
                 artistId: artist?._id || null,
+                productId: productId || null,
+                productName: productName || '',
                 giftType,
                 amountPesos: Number(amountPesos),
                 message: message || '',
@@ -125,7 +129,7 @@ export default function PayPalButton({
       console.error('[paypal] render error:', e)
       setSdkError(true)
     }
-  }, [sdkReady, disabled, artist, giftType, amountPesos, message, onStart, onSuccess, onError, onCancel])
+  }, [sdkReady, disabled, artist, productId, productName, giftType, amountPesos, message, onStart, onSuccess, onError, onCancel])
 
   if (sdkError) {
     return null // PayPal not configured or failed to load — hide the option entirely

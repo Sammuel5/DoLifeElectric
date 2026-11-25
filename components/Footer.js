@@ -51,7 +51,7 @@ export default function Footer() {
             <ul className="space-y-3">
               <li><Link href="/terms" className="text-sm transition-colors hover:text-gold" style={{ color: 'var(--text-muted)' }}>Terms of Service</Link></li>
               <li><Link href="/privacy" className="text-sm transition-colors hover:text-gold" style={{ color: 'var(--text-muted)' }}>Privacy Policy</Link></li>
-              <li><Link href="/contact" className="text-sm transition-colors hover:text-gold" style={{ color: 'var(--text-muted)' }}>Support</Link></li>
+              <li><Link href="/support" className="text-sm transition-colors hover:text-gold" style={{ color: 'var(--text-muted)' }}>Support</Link></li>
             </ul>
           </div>
 

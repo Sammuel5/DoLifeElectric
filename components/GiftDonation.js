@@ -1,5 +1,5 @@
 'use client'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ArrowLeft, Lock, Shield, Heart } from 'lucide-react'
 import { GIFT_TYPES } from '@/lib/paymongo-config'
 import { slugify, thankYouVideoCandidates } from '@/lib/covers'
@@ -37,7 +37,7 @@ const GIFT_TYPES_LIST = Object.entries(GIFT_TYPES).map(([id, g]) => ({
   defaultAmounts: g.presetAmounts,
 }))
 
-export default function GiftDonation({ artist, onBack, onClose }) {
+export default function GiftDonation({ artist = null, onBack, onClose }) {
   const { data: session } = useSession()
   const [step, setStep] = useState('type') // type | amount | confirm | processing
   const [giftType, setGiftType] = useState(null)
@@ -47,7 +47,19 @@ export default function GiftDonation({ artist, onBack, onClose }) {
   const [loading, setLoading] = useState(false)
   const [provider, setProvider] = useState('paymongo') // 'paymongo' | 'paypal'
   const [payPalBusy, setPayPalBusy] = useState(false)
+  const [fxRate, setFxRate] = useState(58)
   const payPalAvailable = isPayPalConfigured()
+
+  useEffect(() => {
+    let cancelled = false
+    fetch('/api/currency', { cache: 'no-store' })
+      .then(res => res.json())
+      .then(data => {
+        if (!cancelled && Number.isFinite(Number(data?.rate)) && Number(data.rate) > 0) setFxRate(Number(data.rate))
+      })
+      .catch(() => {})
+    return () => { cancelled = true }
+  }, [])
 
   const requireLogin = () => {
     if (!session) {
@@ -74,7 +86,9 @@ export default function GiftDonation({ artist, onBack, onClose }) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          artistId: artist._id,
+          // Optional on the standalone Support page; when omitted, funds are
+          // recorded as general Blacklist Studios support.
+          artistId: artist?._id || null,
           giftType: giftType.id,
           amountPesos: getAmountPesos(),
           message,
@@ -139,8 +153,7 @@ export default function GiftDonation({ artist, onBack, onClose }) {
 
   const formattedAmount = () => {
     const a = customAmount ? parseFloat(customAmount) : amount
-    if (!a) return ''
-    return '₱' + Number(a).toLocaleString('en-PH', { minimumFractionDigits: 0, maximumFractionDigits: 2 })
+    return formatDualAmount(a, fxRate)
   }
 
   return (
@@ -189,12 +202,13 @@ export default function GiftDonation({ artist, onBack, onClose }) {
             <span className="text-2xl sm:text-3xl">{giftType.emoji}</span>
             <span className="font-display text-base sm:text-lg uppercase">{giftType.name}</span>
           </div>
-          <p className="text-white/60 text-sm mb-4">Choose an amount (₱):</p>
+          <p className="text-white/60 text-sm mb-4">Choose an amount — shown in Philippine pesos and US dollars:</p>
           <div className="grid grid-cols-2 gap-2 sm:gap-3 mb-4">
             {giftType.defaultAmounts.map(a => (
               <button key={a} onClick={() => pickAmount(a)}
                 className={`border-2 p-3 sm:p-4 font-display text-base sm:text-lg uppercase transition-all active:scale-95 ${amount === a ? 'border-gold bg-gold/20 text-gold' : 'border-white/10 hover:border-gold text-white'}`}>
-                ₱{a.toLocaleString()}
+                <span className="block">₱{a.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                <span className="block text-[10px] sm:text-xs text-white/45 normal-case tracking-normal mt-1">≈ ${(a / fxRate).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
               </button>
             ))}
           </div>
@@ -218,6 +232,7 @@ export default function GiftDonation({ artist, onBack, onClose }) {
               Next
             </button>
           </div>
+          <p className="text-[10px] text-white/35 mt-2">Live rate: $1 ≈ ₱{fxRate.toFixed(2)} · Your payment is processed in PHP.</p>
         </div>
       )}
 
@@ -320,4 +335,11 @@ export default function GiftDonation({ artist, onBack, onClose }) {
       )}
     </div>
   )
+}
+
+function formatDualAmount(pesos, rate) {
+  const php = Number(pesos || 0)
+  if (!php) return ''
+  const usd = php / Number(rate || 58)
+  return `₱${php.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} · $${usd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 }

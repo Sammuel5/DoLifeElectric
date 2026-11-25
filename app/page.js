@@ -250,6 +250,8 @@ function HomeContent() {
         url.searchParams.delete('ref')
         url.searchParams.delete('artist')
         url.searchParams.delete('artistId')
+        url.searchParams.delete('productId')
+        url.searchParams.delete('product')
         window.history.replaceState({}, '', url.pathname + url.search + window.location.hash)
       }
     }
@@ -302,6 +304,7 @@ function HomeContent() {
         giftType: ['food','clothes','gift','money'].includes(giftTypeQ) ? giftTypeQ : 'gift',
         tier,
         amountPesos,
+        donationId: refId && refId.match(/^[0-9a-fA-F]{24}$/) ? refId : null,
         videoCandidates: videoCandidates || [],
         preferVideo: prefMode === 'video',
       })
@@ -1099,6 +1102,7 @@ function HomeContent() {
           giftType={thankYou.giftType}
           tier={thankYou.tier}
           amountPesos={thankYou.amountPesos}
+          donationId={thankYou.donationId}
           videoCandidates={thankYou.videoCandidates}
           preferVideo={thankYou.preferVideo}
           onClose={() => setThankYou(null)}

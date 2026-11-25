@@ -192,6 +192,7 @@ function summary(d) {
     status: d.status,
     amount: d.amount,
     artistName: d.artistName,
+    productName: d.productName || '',
     userName: d.userName,
     paymentMethod: d.paymentMethod,
   }

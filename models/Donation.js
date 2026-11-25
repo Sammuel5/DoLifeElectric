@@ -6,6 +6,15 @@ const DonationSchema = new mongoose.Schema({
   userName: { type: String, default: '' },
   artistId: { type: mongoose.Schema.Types.ObjectId, ref: 'Artist', default: null },
   artistName: { type: String, default: '' },
+  // Product purchases are virtual TikTok Live gifts. Artist fields remain for
+  // legacy artist-support orders, but product orders use these fields instead.
+  productId: { type: mongoose.Schema.Types.ObjectId, ref: 'Product', default: null },
+  productName: { type: String, default: '' },
+  productImageUrl: { type: String, default: '' },
+  productVideoUrl: { type: String, default: '' },
+  productPriceUsdCents: { type: Number, default: 0, min: 0 },
+  exchangeRate: { type: Number, default: null, min: 0 },
+  quantity: { type: Number, default: 1, min: 1 },
   giftType: { type: String, required: true, enum: ['food', 'clothes', 'gift', 'money'] },
   amount: { type: Number, required: true }, // in centavos (PHP) — ₱100 = 10000
   currency: { type: String, default: 'php' },
@@ -16,6 +25,11 @@ const DonationSchema = new mongoose.Schema({
   paymongoPaymentId: { type: String, default: '' },    // PayMongo Payment ID (pay_xxx)
   paymongoReferenceNo: { type: String, default: '' },  // dle_<donationId> reference
   checkoutUrl: { type: String, default: '' },          // PayMongo hosted checkout URL
+  // Human-friendly order code quoted by buyers in TikTok live chat (e.g. BLS-7K29FX).
+  // Generated at donation creation; unique index prevents collisions.
+  // Omit until assigned: an empty-string default would still be indexed by MongoDB
+  // and would make the second pending donation collide on the unique sparse index.
+  shortCode: { type: String, default: undefined, index: { unique: true, sparse: true } },
   // PayPal fields
   paypalOrderId: { type: String, default: '' },        // PayPal Order ID (O-... or 8X...)
   paypalPaymentId: { type: String, default: '' },      // PayPal Capture ID (e.g. 1AB23C4D...)
@@ -31,4 +45,20 @@ const DonationSchema = new mongoose.Schema({
 // All money goes to DLE Entertainment's single company account via PayMongo.
 // Separation to artists is handled manually by management.
 
-export default mongoose.models.Donation || mongoose.model('Donation', DonationSchema)
+const ExistingDonation = mongoose.models.Donation
+if (ExistingDonation) {
+  // Hot-reload / long-running Node processes may retain the original Donation
+  // schema after new product/currency fields are added. Add missing paths so
+  // product orders keep their USD amount and live FX rate immediately.
+  ExistingDonation.schema.add({
+    productId: { type: mongoose.Schema.Types.ObjectId, ref: 'Product', default: null },
+    productName: { type: String, default: '' },
+    productImageUrl: { type: String, default: '' },
+    productVideoUrl: { type: String, default: '' },
+    productPriceUsdCents: { type: Number, default: 0, min: 0 },
+    exchangeRate: { type: Number, default: null, min: 0 },
+    quantity: { type: Number, default: 1, min: 1 },
+  })
+}
+
+export default ExistingDonation || mongoose.model('Donation', DonationSchema)

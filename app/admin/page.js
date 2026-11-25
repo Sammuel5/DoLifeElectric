@@ -8,7 +8,7 @@ import {
   TrendingUp, Eye, EyeOff, Home, LayoutDashboard, LineChart, Check, Clock,
   Disc3, Tag, Plus, Terminal, MessageSquare, Send, Lock, Wifi,
   Megaphone, Calendar, CalendarClock, Video, Image as ImageIcon, Timer,
-  Upload as UploadIcon, MousePointerClick, RefreshCw,
+  Upload as UploadIcon, MousePointerClick, RefreshCw, Package, PlayCircle,
 } from 'lucide-react'
 import Link from 'next/link'
 import toast from 'react-hot-toast'
@@ -51,6 +51,7 @@ export default function AdminPage() {
   const [genres, setGenres] = useState([])
   const [admins, setAdmins] = useState([])
   const [announcements, setAnnouncements] = useState([])
+  const [products, setProducts] = useState([])
   const [stats, setStats] = useState(null)
   const [loading, setLoading] = useState(true)
   const [dbDown, setDbDown] = useState(false)
@@ -71,7 +72,10 @@ export default function AdminPage() {
     if (canArtists) t.push({ id: 'artists', label: 'Artists', icon: Users })
     if (canMusic) t.push({ id: 'music', label: 'Music', icon: Music })
     if (canAnalytics) t.push({ id: 'musicactivity', label: 'Plays & Downloads', icon: Activity })
-    if (canDonations) t.push({ id: 'donations', label: 'Gifts', icon: BarChart3 })
+    if (canDonations) {
+      t.push({ id: 'donations', label: 'Gifts', icon: BarChart3 })
+      t.push({ id: 'products', label: 'Products', icon: Package })
+    }
     if (canAnnouncements) t.push({ id: 'announcements', label: 'Announcements', icon: Megaphone })
     if (canManageAdmins) t.push({ id: 'admins', label: 'Admins', icon: Shield })
     return t
@@ -96,20 +100,22 @@ export default function AdminPage() {
 
   const loadAll = async () => {
     setLoading(true)
-    const [st, a, m, g, ad, an] = await Promise.all([
+    const [st, a, m, g, ad, an, pr] = await Promise.all([
       safeFetch('/api/admin/stats', { ok: false }),
       safeFetch('/api/artists', []),
       canMusic ? safeFetch('/api/music', []) : Promise.resolve([]),
       canMusic ? safeFetch('/api/genres', []) : Promise.resolve([]),
       canManageAdmins ? safeFetch('/api/admins', []) : Promise.resolve([]),
       canAnnouncements ? safeFetch('/api/announcements/admin', { announcements: [] }) : Promise.resolve({ announcements: [] }),
+      canDonations ? safeFetch('/api/products?admin=1', []) : Promise.resolve([]),
     ])
     const any503 =
       (st && st.dbDown === true) ||
       (a && typeof a === 'object' && 'dbDown' in a && a.dbDown) ||
       (m && typeof m === 'object' && 'dbDown' in m && m.dbDown) ||
       (g && typeof g === 'object' && 'dbDown' in g && g.dbDown) ||
-      (ad && typeof ad === 'object' && 'dbDown' in ad && ad.dbDown)
+      (ad && typeof ad === 'object' && 'dbDown' in ad && ad.dbDown) ||
+      (pr && typeof pr === 'object' && 'dbDown' in pr && pr.dbDown)
     setDbDown(any503 === true)
     setStats(st && st.ok ? st : null)
     setArtists(Array.isArray(a) ? a : [])
@@ -117,6 +123,7 @@ export default function AdminPage() {
     setGenres(Array.isArray(g) ? g : [])
     setAdmins(Array.isArray(ad) ? ad : [])
     setAnnouncements(Array.isArray(an?.announcements) ? an.announcements : [])
+    setProducts(Array.isArray(pr) ? pr : [])
     setLoading(false)
   }
 
@@ -313,6 +320,9 @@ export default function AdminPage() {
             {tab === 'donations' && (canDonations
               ? <DonationsView isSuperAdmin={isSuperAdmin} onRefresh={loadAll} dbDown={dbDown} />
               : <NoAccessMessage feature="Gifts & Reports" description="You don't have access to gift data. Ask the owner to grant it." />)}
+            {tab === 'products' && (canDonations
+              ? <ProductsManager products={products} onRefresh={loadAll} />
+              : <NoAccessMessage feature="Products" description="You don't have access to product management. Ask the owner to grant it." />)}
             {tab === 'announcements' && (canAnnouncements
               ? <AnnouncementsManager announcements={announcements} onRefresh={loadAll} dbDown={dbDown} />
               : <NoAccessMessage feature="Announcements" description="You don't have permission to manage announcements." />)}
@@ -770,7 +780,10 @@ function OverviewView({ stats, onTab, perms }) {
   if (perms.canArtists) quickLinks.push({ id: 'artists', label: 'Artists', icon: Users, desc: 'Manage artists & groups' })
   if (perms.canMusic) quickLinks.push({ id: 'music', label: 'Music', icon: Music, desc: 'Upload tracks & manage genres' })
   if (perms.canAnalytics) quickLinks.push({ id: 'musicactivity', label: 'Analytics', icon: Activity, desc: 'Plays & downloads' })
-  if (perms.canDonations) quickLinks.push({ id: 'donations', label: 'Gifts', icon: BarChart3, desc: 'View fan gifts' })
+  if (perms.canDonations) {
+    quickLinks.push({ id: 'donations', label: 'Gifts', icon: BarChart3, desc: 'View fan gifts' })
+    quickLinks.push({ id: 'products', label: 'Products', icon: Package, desc: 'Manage TikTok Live gifts' })
+  }
   if (perms.canAnnouncements) quickLinks.push({ id: 'announcements', label: 'Announcements', icon: Megaphone, desc: 'Pop-up greetings & promos' })
   if (perms.canManageAdmins) quickLinks.push({ id: 'admins', label: 'Admins', icon: Shield, desc: 'Manage admins & co-owners' })
 
@@ -1753,6 +1766,14 @@ function DonationsView({ isSuperAdmin, onRefresh }) {
   const [selectedIds, setSelectedIds] = useState(() => new Set()) // SUPER ADMIN bulk-select
   const [bulkDeleting, setBulkDeleting] = useState(false)
   const [bulkExporting, setBulkExporting] = useState(false)
+  const [fxRate, setFxRate] = useState(58)
+
+  useEffect(() => {
+    fetch('/api/currency', { cache: 'no-store' })
+      .then(res => res.json())
+      .then(data => { if (Number.isFinite(Number(data?.rate)) && Number(data.rate) > 0) setFxRate(Number(data.rate)) })
+      .catch(() => {})
+  }, [])
 
   useEffect(() => { const t = setTimeout(() => setDebouncedQuery(query.trim()), 350); return () => clearTimeout(t) }, [query])
   // Clear selection when page/filter/search changes — prevents deleting items on other pages the user can't see.
@@ -1985,7 +2006,7 @@ function DonationsView({ isSuperAdmin, onRefresh }) {
       )}
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3 md:gap-4 mb-5 sm:mb-6">
-        <StatCard label="Total Gifts" value={pagination.total.toLocaleString()} sub={`${formatPHP(pageRevenue)} completed this page`} accent="gold" icon={BarChart3} />
+        <StatCard label="Total Gifts" value={pagination.total.toLocaleString()} sub={`${formatDualAdminAmount(pageRevenue, fxRate)} completed this page`} accent="gold" icon={BarChart3} />
         <StatCard label="Showing" value={`${showingFrom}–${showingTo}`} sub={`Page ${page} of ${pagination.totalPages}`} />
         <StatCard label="Completed" value={pageCompletedCount} sub="on this page" accent="green" icon={Check} />
         <StatCard label="Other" value={pageOtherCount} sub="pending · failed · refunded" accent="yellow" icon={Clock} />
@@ -2050,7 +2071,7 @@ function DonationsView({ isSuperAdmin, onRefresh }) {
 
       {/* Gifts table (IIFE wraps the colCount constant so colSpan stays in sync) */}
       {(() => {
-        const colCount = isSuperAdmin ? 8 : 6 // 6 base cols + select col + actions col (super admin)
+        const colCount = isSuperAdmin ? 9 : 7 // 7 base cols (incl. Order Code) + select col + actions col (super admin)
         return (
         <div className="surface-card overflow-x-auto no-scrollbar -mx-3 sm:mx-0 w-[calc(100%+1.5rem)] sm:w-full rounded-sm" style={{WebkitOverflowScrolling:"touch"}}>
         <table className="w-full text-sm" style={{minWidth:"720px"}}>
@@ -2062,6 +2083,7 @@ function DonationsView({ isSuperAdmin, onRefresh }) {
                 </th>
               )}
               <th className="p-3 sm:p-4 text-[10px] uppercase tracking-widest text-left font-semibold" style={{ color: 'var(--text-dim)' }}>Date</th>
+              <th className="p-3 sm:p-4 text-[10px] uppercase tracking-widest text-left font-semibold" style={{ color: 'var(--text-dim)' }}>Order Code</th>
               <th className="p-3 sm:p-4 text-[10px] uppercase tracking-widest text-left font-semibold" style={{ color: 'var(--text-dim)' }}>Fan</th>
               <th className="p-3 sm:p-4 text-[10px] uppercase tracking-widest text-left font-semibold" style={{ color: 'var(--text-dim)' }}>Artist</th>
               <th className="p-3 sm:p-4 text-[10px] uppercase tracking-widest text-left font-semibold" style={{ color: 'var(--text-dim)' }}>Gift</th>
@@ -2088,6 +2110,13 @@ function DonationsView({ isSuperAdmin, onRefresh }) {
                     </td>
                   )}
                   <td className="p-3 sm:p-4 whitespace-nowrap text-xs" style={{ color: 'var(--text-muted)' }}>{new Date(d.createdAt).toLocaleDateString()}</td>
+                  <td className="p-3 sm:p-4 whitespace-nowrap">
+                    {d.shortCode ? (
+                      <span className="gold-text font-semibold text-xs" style={{ fontFamily: 'monospace', letterSpacing: '0.05em' }} title="TikTok live verification code">{d.shortCode}</span>
+                    ) : (
+                      <span className="text-[10px]" style={{ color: 'var(--text-dim)' }}>—</span>
+                    )}
+                  </td>
                   <td className="p-3 sm:p-4 truncate" style={{ maxWidth: 180 }}>
                     <span className="text-sm font-medium" style={{ color: 'var(--text)' }}>{d.userName}</span>
                     <br /><span className="text-[10px] sm:text-xs" style={{ color: 'var(--text-dim)' }}>{d.userEmail}</span>
@@ -2095,10 +2124,17 @@ function DonationsView({ isSuperAdmin, onRefresh }) {
                   </td>
                   <td className="p-3 sm:p-4 text-xs sm:text-sm" style={{ color: 'var(--text-muted)' }}>{d.artistName || 'General'}</td>
                   <td className="p-3 sm:p-4">
-                    {giftEmojis[d.giftType] || '🎁'} <span className="hidden sm:inline text-[10px] sm:text-xs capitalize" style={{ color: 'var(--text-muted)' }}>{d.giftType}</span>
+                    {d.productName ? (
+                      <>
+                        <span className="text-[10px] sm:text-xs font-semibold" style={{ color: 'var(--text)' }}>{d.productName}</span>
+                        <span className="block text-[9px] uppercase tracking-wider" style={{ color: 'var(--gold)' }}>TikTok Gift</span>
+                      </>
+                    ) : (
+                      <><span>{giftEmojis[d.giftType] || '🎁'}</span> <span className="hidden sm:inline text-[10px] sm:text-xs capitalize" style={{ color: 'var(--text-muted)' }}>{d.giftType}</span></>
+                    )}
                   </td>
                   <td className="p-3 sm:p-4">
-                    <div className="gold-text font-semibold text-sm">{formatPHP(d.amount / 100)}</div>
+                    <div className="gold-text font-semibold text-sm">{formatDonationDual(d, fxRate)}</div>
                     <div className="text-[9px] sm:text-[10px] mt-0.5 tracking-wider uppercase"
                          style={{ color: d.provider === 'paypal' ? '#60a5fa' : '#C9A84C', opacity: 0.8 }}>
                       {d.provider === 'paypal' ? 'PayPal' : 'PayMongo'}
@@ -3468,4 +3504,243 @@ function AnnouncementsManager({ announcements, onRefresh }) {
       </div>
     </div>
   )
+}
+
+/* =========================================================================
+   VIRTUAL TIKTOK LIVE PRODUCT MANAGER
+   ========================================================================= */
+function ProductsManager({ products, onRefresh }) {
+  const blank = {
+    name: '',
+    description: '',
+    priceUsd: '',
+    imageUrl: '',
+    videoUrl: '',
+    order: 0,
+    active: true,
+  }
+  const [form, setForm] = useState(blank)
+  const [editing, setEditing] = useState(null)
+  const [query, setQuery] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [uploading, setUploading] = useState('')
+  const [fxRate, setFxRate] = useState(58)
+
+  useEffect(() => {
+    fetch('/api/currency', { cache: 'no-store' })
+      .then(res => res.json())
+      .then(data => { if (Number.isFinite(Number(data?.rate)) && Number(data.rate) > 0) setFxRate(Number(data.rate)) })
+      .catch(() => {})
+  }, [])
+
+  const filtered = products.filter(product => {
+    const q = query.trim().toLowerCase()
+    return !q || product.name?.toLowerCase().includes(q) || product.description?.toLowerCase().includes(q)
+  })
+
+  const reset = () => {
+    setForm(blank)
+    setEditing(null)
+  }
+
+  const startEdit = product => {
+    setEditing(product)
+    setForm({
+      name: product.name || '',
+      description: product.description || '',
+      priceUsd: product.priceUsd ?? (Number(product.pricePesos || 0) / Number(product.fxRate || 58)), 
+      imageUrl: product.imageUrl || '',
+      videoUrl: product.videoUrl || '',
+      order: product.order || 0,
+      active: product.active !== false,
+    })
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  const uploadAsset = async (event, field, folder) => {
+    const file = event.target.files?.[0]
+    if (!file) return
+    setUploading(field)
+    try {
+      const fd = new FormData()
+      fd.append('file', file)
+      fd.append('folder', folder)
+      const res = await fetch('/api/upload', { method: 'POST', body: fd })
+      const data = await res.json()
+      if (!res.ok || !data.url) throw new Error(data.error || 'Upload failed')
+      setForm(prev => ({ ...prev, [field]: data.url }))
+      toast.success(field === 'imageUrl' ? 'Product icon uploaded' : 'Template video uploaded')
+    } catch (e) {
+      toast.error(e.message || 'Upload failed')
+    } finally {
+      setUploading('')
+      event.target.value = ''
+    }
+  }
+
+  const save = async event => {
+    event.preventDefault()
+    if (!form.name.trim()) return toast.error('Product name is required')
+    if (!form.imageUrl.trim()) return toast.error('Upload or paste the product icon URL')
+    const price = Number(form.priceUsd)
+    if (!Number.isFinite(price) || price < 0.01) return toast.error('Enter a valid price of at least $0.01')
+
+    setSaving(true)
+    try {
+      const endpoint = editing ? `/api/products/${editing._id}` : '/api/products'
+      const res = await fetch(endpoint, {
+        method: editing ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...form, priceUsd: price, order: Number(form.order) || 0 }),
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || 'Could not save product')
+      toast.success(editing ? 'Product updated' : 'Product added')
+      reset()
+      onRefresh()
+    } catch (e) {
+      toast.error(e.message || 'Could not save product')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const toggleActive = async product => {
+    try {
+      const res = await fetch(`/api/products/${product._id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ active: !product.active }),
+      })
+      if (!res.ok) throw new Error('Could not update visibility')
+      toast.success(product.active ? 'Product hidden from storefront' : 'Product published')
+      onRefresh()
+    } catch (e) {
+      toast.error(e.message)
+    }
+  }
+
+  const remove = async product => {
+    if (!confirm(`Delete “${product.name}”? Existing paid orders will keep their saved product details.`)) return
+    try {
+      const res = await fetch(`/api/products/${product._id}`, { method: 'DELETE' })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data.error || 'Could not delete product')
+      toast.success('Product deleted')
+      if (editing?._id === product._id) reset()
+      onRefresh()
+    } catch (e) {
+      toast.error(e.message)
+    }
+  }
+
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-5 gap-4 md:gap-6 min-w-0">
+      <form onSubmit={save} className="surface-card p-4 sm:p-6 space-y-4 h-fit rounded-sm lg:col-span-2 min-w-0">
+        <div className="flex items-center gap-2 pb-3 mb-2" style={{ borderBottom: '1px solid var(--border)' }}>
+          <Package size={17} className="gold-text" />
+          <h3 className="font-display text-lg sm:text-xl uppercase" style={{ color: 'var(--text)' }}>
+            {editing ? 'Edit Virtual Gift' : 'Add Virtual Gift'}
+          </h3>
+        </div>
+        <p className="text-xs leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+          Add the icon fans will buy and, if available, the template video your operator will play on TikTok Live.
+          The video can be added later. Hidden products stay in this dashboard but disappear from the public Support page.
+        </p>
+        <input required maxLength={120} placeholder="Product name * (e.g. Galaxy Burst)" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} className="form-input" />
+        <textarea maxLength={600} rows={3} placeholder="Description shown before checkout" value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} className="form-input resize-none" />
+        <div>
+          <label className="block text-[10px] sm:text-xs uppercase tracking-widest mb-1.5 font-semibold" style={{ color: 'var(--text-dim)' }}>Price in USD *</label>
+          <input required type="number" min="0.01" max="100000" step="0.01" placeholder="e.g. 2.00" value={form.priceUsd} onChange={e => setForm({ ...form, priceUsd: e.target.value })} className="form-input" />
+          <p className="text-[10px] mt-1" style={{ color: 'var(--text-dim)' }}>PHP equivalent is calculated automatically using the live exchange rate.</p>
+          {Number(form.priceUsd) > 0 && <p className="text-xs mt-1.5 gold-text font-semibold">Display: ${Number(form.priceUsd).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} · ₱{(Number(form.priceUsd) * fxRate).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>}
+        </div>
+        <input type="number" min="0" step="1" placeholder="Display order (0 = first)" value={form.order} onChange={e => setForm({ ...form, order: e.target.value })} className="form-input" />
+
+        <div>
+          <label className="block text-[10px] sm:text-xs uppercase tracking-widest mb-2 font-semibold" style={{ color: 'var(--text-dim)' }}>Product Icon / Image *</label>
+          <input type="file" accept="image/*" disabled={uploading === 'imageUrl'} onChange={e => uploadAsset(e, 'imageUrl', 'product-images')} className="text-[10px] sm:text-xs mb-2 block w-full min-w-0 truncate" style={{ color: 'var(--text-muted)' }} />
+          <input required placeholder="or paste image URL" value={form.imageUrl} onChange={e => setForm({ ...form, imageUrl: e.target.value })} className="form-input" />
+          {uploading === 'imageUrl' && <p className="text-[11px] gold-text mt-1">Uploading icon…</p>}
+          {form.imageUrl && <img src={form.imageUrl} alt="Product preview" className="mt-2 w-28 h-28 object-cover rounded-sm" style={{ border: '1px solid var(--border)' }} />}
+        </div>
+
+        <div>
+          <label className="block text-[10px] sm:text-xs uppercase tracking-widest mb-2 font-semibold" style={{ color: 'var(--text-dim)' }}>TikTok Live Template Video <span className="normal-case tracking-normal font-normal">(optional)</span></label>
+          <input type="file" accept="video/*" disabled={uploading === 'videoUrl'} onChange={e => uploadAsset(e, 'videoUrl', 'product-videos')} className="text-[10px] sm:text-xs mb-2 block w-full min-w-0 truncate" style={{ color: 'var(--text-muted)' }} />
+          <input placeholder="or paste MP4/video URL (optional)" value={form.videoUrl} onChange={e => setForm({ ...form, videoUrl: e.target.value })} className="form-input" />
+          {uploading === 'videoUrl' && <p className="text-[11px] gold-text mt-1">Uploading template video…</p>}
+          {form.videoUrl && <video src={form.videoUrl} controls muted className="mt-2 w-full max-h-44 bg-black object-contain rounded-sm" />}
+        </div>
+
+        <label className="flex items-center gap-2.5 text-sm cursor-pointer" style={{ color: 'var(--text-muted)' }}>
+          <input type="checkbox" checked={form.active} onChange={e => setForm({ ...form, active: e.target.checked })} className="accent-gold w-4 h-4" />
+          <span>Published on Support page</span>
+        </label>
+
+        <div className="flex gap-2.5 pt-1">
+          <button type="submit" disabled={saving || !!uploading} className="btn-gold flex-1 disabled:opacity-60 text-xs sm:text-sm">
+            {saving ? 'Saving…' : (editing ? 'Update Product' : 'Add Product')}
+          </button>
+          {editing && <button type="button" onClick={reset} className="btn-dark">Cancel</button>}
+        </div>
+      </form>
+
+      <div className="lg:col-span-3 min-w-0">
+        <SectionTitle icon={Package} title="TikTok Live Gifts" count={filtered.length} subtitle="Each product has its own icon, price, and operator video." />
+        <SearchInput value={query} onChange={e => setQuery(e.target.value)} placeholder="Search products…" />
+        {filtered.length === 0 ? (
+          <EmptyState message={query ? 'No products match your search.' : 'No products yet. Add your first virtual gift.'} emoji="🎁" />
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[760px] overflow-y-auto pr-1">
+            {filtered.map(product => (
+              <div key={product._id} className="surface-card rounded-sm overflow-hidden min-w-0">
+                <div className="flex gap-3 p-3.5">
+                  <div className="w-20 h-20 flex-shrink-0 bg-black/30 rounded-sm overflow-hidden" style={{ border: '1px solid var(--border)' }}>
+                    <img src={product.imageUrl} alt="" className="w-full h-full object-cover" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-2">
+                      <h4 className="font-display uppercase text-sm truncate" style={{ color: 'var(--text)' }}>{product.name}</h4>
+                      <span className={`chip ${product.active ? 'chip-completed' : 'chip-failed'} flex-shrink-0`}>{product.active ? 'Live' : 'Hidden'}</span>
+                    </div>
+                    <p className="gold-text font-semibold mt-1">{formatDualProductPrice(product)}</p>
+                    <p className="text-[10px] mt-1 line-clamp-2" style={{ color: 'var(--text-muted)' }}>{product.description || 'No description'}</p>
+                    <div className="flex items-center gap-1.5 mt-2 text-[10px]" style={{ color: product.videoUrl ? 'var(--text-dim)' : 'var(--gold)' }}>
+                      <PlayCircle size={11} /> {product.videoUrl ? 'Template video ready' : 'Template video optional'}
+                    </div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 px-3.5 py-2.5" style={{ borderTop: '1px solid var(--border)' }}>
+                  <button type="button" onClick={() => startEdit(product)} className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[10px] uppercase tracking-wider font-semibold rounded-sm" style={{ background: 'var(--gold-dim)', color: 'var(--gold)' }}><Edit size={11} /> Edit</button>
+                  <button type="button" onClick={() => toggleActive(product)} className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[10px] uppercase tracking-wider font-semibold rounded-sm" style={{ color: 'var(--text-muted)', border: '1px solid var(--border)' }}>{product.active ? 'Hide' : 'Publish'}</button>
+                  <button type="button" onClick={() => remove(product)} className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[10px] uppercase tracking-wider font-semibold rounded-sm ml-auto text-red-400/70 hover:text-red-400"><Trash2 size={11} /> Delete</button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function formatDualProductPrice(product) {
+  const usd = '$' + Number(product?.priceUsd || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  const php = '₱' + Number(product?.pricePesos || 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  return `${usd} · ${php}`
+}
+
+function formatDualAdminAmount(php, rate) {
+  const pesos = Number(php || 0)
+  const usd = pesos / Number(rate || 58)
+  return `$${usd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} · ₱${pesos.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+}
+
+function formatDonationDual(donation, rate) {
+  const pesos = Number(donation?.amount || 0) / 100
+  const usd = Number(donation?.productPriceUsdCents || 0) > 0
+    ? Number(donation.productPriceUsdCents) / 100
+    : pesos / Number(rate || 58)
+  return `$${usd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} · ₱${pesos.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 }

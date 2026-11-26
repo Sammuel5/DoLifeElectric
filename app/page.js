@@ -301,7 +301,7 @@ function HomeContent() {
 
       setThankYou({
         artist: artistForModal,
-        giftType: ['food','clothes','gift','money'].includes(giftTypeQ) ? giftTypeQ : 'gift',
+        giftType: ['food','clothes','gift','money','commissary','pto','home3','home5'].includes(giftTypeQ) ? giftTypeQ : 'gift',
         tier,
         amountPesos,
         donationId: refId && refId.match(/^[0-9a-fA-F]{24}$/) ? refId : null,
@@ -354,17 +354,29 @@ function HomeContent() {
   const getMembers = (groupId) => artists.filter(a => a.groupId && String(a.groupId) === String(groupId))
   const parentGroup = (a) => a.groupId ? groups.find(g => String(g._id) === String(a.groupId)) : null
 
-  // Filtered list for Our Talents section (search + ALL/GROUP/ARTIST)
+  // Filtered list for Our Talents section (search + ALL/GROUP/ARTIST).
+  // Searching a group also includes its artist members, so users can find the
+  // whole group and the individual artists from one search.
   const homeFiltered = artists.filter(a => {
     if (homeFilter === 'group' && !a.isGroup) return false
     if (homeFilter === 'solo' && a.isGroup) return false
     const q = homeQuery.trim().toLowerCase()
     if (!q) return true
-    return (
-      a.name?.toLowerCase().includes(q) ||
-      a.title?.toLowerCase().includes(q) ||
-      a.bio?.toLowerCase().includes(q)
+
+    const matchesOwnFields = item => (
+      item.name?.toLowerCase().includes(q) ||
+      item.title?.toLowerCase().includes(q) ||
+      item.bio?.toLowerCase().includes(q)
     )
+    const parent = a.groupId ? groups.find(g => String(g._id) === String(a.groupId)) : null
+    const parentMatches = !!parent && matchesOwnFields(parent)
+    const memberMatches = a.isGroup && artists.some(member => (
+      !member.isGroup &&
+      member.groupId && String(member.groupId) === String(a._id) &&
+      matchesOwnFields(member)
+    ))
+
+    return matchesOwnFields(a) || parentMatches || memberMatches
   })
 
   return (

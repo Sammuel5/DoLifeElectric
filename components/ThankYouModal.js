@@ -15,7 +15,7 @@ import { GIFT_TYPES } from '@/lib/paymongo-config'
  * Props:
  *   open            : bool
  *   artist          : { name, isGroup, image? }  (null → brand-default)
- *   giftType        : 'food'|'clothes'|'gift'|'money'
+ *   giftType        : legacy gift type or 'commissary'|'pto'|'home3'|'home5'
  *   tier            : 'high'|'mid'|'low'|'group'
  *   videoCandidates : ordered list of URLs to try (first that loads plays)
  *   preferVideo     : true = attempt video first; false = go straight to text card
@@ -59,7 +59,8 @@ export default function ThankYouModal({
     group: '💛 Thank You',
   }[tier] || '🎁 Gift Received'
   const displayName = artist?.name || 'Blacklist Studios'
-  const giftEmoji = { food: '🍱', clothes: '👗', gift: '🎁', money: '💝' }[giftType] || '🎁'
+  const giftEmoji = GIFT_TYPES[giftType]?.emoji || '🎁'
+  const giftLabel = GIFT_TYPES[giftType]?.label || 'Support Gift'
 
   // Reset state + kick off entrance animation each time the modal opens
   useEffect(() => {
@@ -385,7 +386,7 @@ export default function ThankYouModal({
           letterSpacing: '0.12em', textTransform: 'uppercase', fontWeight: 500,
           textShadow: '0 2px 10px rgba(0,0,0,0.8)',
         }}>
-          Your {giftEmoji} {giftType === 'money' ? 'cash tip' : giftType} has been sent.
+          Your {giftEmoji} {giftLabel.toLowerCase()} has been sent.
         </div>
         <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', justifyContent: 'center' }}>
           <button

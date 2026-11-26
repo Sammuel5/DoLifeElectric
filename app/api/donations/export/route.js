@@ -11,7 +11,16 @@ export const dynamic = 'force-dynamic'
 // Generates an Excel-compatible .xls file (SpreadsheetML / HTML table)
 // Excel, Google Sheets, Numbers, and LibreOffice all open these natively — no library needed.
 
-const GIFT_LABELS = { food: 'Food', clothes: 'Clothes', gift: 'Gift', money: 'Cash' }
+const GIFT_LABELS = {
+  food: 'Food',
+  clothes: 'Clothes / Outfit',
+  gift: 'Support Gift',
+  money: 'Cash Tip',
+  commissary: 'Artist Commissary',
+  pto: 'Purchase a PTO Day',
+  home3: 'Send Artist Home · 3 Days',
+  home5: 'Send Artist Home · 5 Days',
+}
 
 function escapeHtml(s) {
   return String(s ?? '')
@@ -34,6 +43,7 @@ function usdCell(amountUsd) {
 
 function donationUsd(donation, rate) {
   if (Number(donation?.productPriceUsdCents || 0) > 0) return Number(donation.productPriceUsdCents) / 100
+  if (Number(donation?.amountUsdCents || 0) > 0) return Number(donation.amountUsdCents) / 100
   return phpToUsd(Number(donation?.amount || 0) / 100, donation?.exchangeRate || rate)
 }
 

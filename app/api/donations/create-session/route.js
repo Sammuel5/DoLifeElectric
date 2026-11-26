@@ -7,7 +7,7 @@ import Donation from '@/models/Donation'
 import Artist from '@/models/Artist'
 import Product from '@/models/Product'
 import { assignUniqueShortCode } from '@/lib/shortCode'
-import { getUsdToPhpRate, getProductPricePesos, getProductUsdCents } from '@/lib/currency'
+import { getUsdToPhpRate, getProductPricePesos, getProductUsdCents, usdToPhp } from '@/lib/currency'
 
 export const dynamic = 'force-dynamic'
 
@@ -40,7 +40,7 @@ export async function POST(req) {
 
     const body = await req.json().catch(() => ({}))
     const {
-      artistId, productId, giftType: requestedGiftType, amountPesos, message = '', paymentMethod = 'card',
+      artistId, productId, giftType: requestedGiftType, amountPesos, amountUsd, message = '', paymentMethod = 'card',
     } = body
 
     // 2. A product purchase always uses the server-side catalog price. The
@@ -60,16 +60,38 @@ export async function POST(req) {
     }
 
     let giftType = product ? 'gift' : requestedGiftType
+    const giftInfo = GIFT_TYPES[giftType]
     let amount = product ? getProductPricePesos(product, fx.rate) : null
+    let giftAmountUsd = null
+    const usesUsdGift = !product && giftInfo?.currency === 'usd'
 
-    // Existing artist/general-support flow remains unchanged when productId is absent.
-    if (!product && (!giftType || !GIFT_TYPES[giftType])) {
+    if (!product && !giftInfo) {
       return NextResponse.json({ error: 'Invalid gift type.' }, { status: 400 })
     }
-    if (!product && (typeof amountPesos !== 'number' || !Number.isFinite(amountPesos))) {
-      return NextResponse.json({ error: 'Invalid amount.' }, { status: 400 })
+
+    if (!product && usesUsdGift) {
+      if (typeof amountUsd !== 'number' || !Number.isFinite(amountUsd)) {
+        return NextResponse.json({ error: 'Invalid USD amount.' }, { status: 400 })
+      }
+      giftAmountUsd = Math.round(amountUsd * 100) / 100
+      const minimumUsd = Number(giftInfo.minimumUsd || 1)
+      if (giftAmountUsd < minimumUsd) {
+        return NextResponse.json({
+          error: `${giftInfo.label} requires a minimum contribution of $${minimumUsd.toFixed(2)}.`,
+        }, { status: 400 })
+      }
+      // Artist-support USD values are converted server-side using the live
+      // rate, then PayMongo receives only the PHP centavo amount.
+      fx = await getUsdToPhpRate()
+      amount = Math.round(usdToPhp(giftAmountUsd, fx.rate) * 100) / 100
+    } else if (!product) {
+      // Legacy PHP gift records remain accepted for backward compatibility.
+      if (typeof amountPesos !== 'number' || !Number.isFinite(amountPesos)) {
+        return NextResponse.json({ error: 'Invalid amount.' }, { status: 400 })
+      }
+      amount = Math.round(amountPesos * 100) / 100
     }
-    if (!product) amount = Math.round(amountPesos * 100) / 100
+
     if (amount < 1) {
       return NextResponse.json({ error: 'Minimum gift amount is ₱1.00' }, { status: 400 })
     }
@@ -95,8 +117,6 @@ export async function POST(req) {
       } catch (_) {}
     }
 
-    const giftInfo = GIFT_TYPES[giftType]
-
     // 4. Build description shown on PayMongo checkout page (strip any control chars)
     const shortMsg = cleanMessage.slice(0, 80)
     const description = product
@@ -115,7 +135,10 @@ export async function POST(req) {
       productImageUrl: product?.imageUrl || '',
       productVideoUrl: product?.videoUrl || '',
       productPriceUsdCents: product ? productUsdCents : 0,
-      exchangeRate: product ? fx.rate : null,
+      amountUsdCents: giftAmountUsd != null ? Math.round(giftAmountUsd * 100) : 0,
+      // Products and the new USD artist-support routes both keep the FX
+      // snapshot used to derive the PHP charge. Legacy PHP gifts stay null.
+      exchangeRate: (product || usesUsdGift) ? fx.rate : null,
       quantity: 1,
       giftType,
       amount: 0, // will be set when PayMongo confirms (we store in centavos)
@@ -173,9 +196,9 @@ export async function POST(req) {
     const cleanOrigin = origin.replace(/\/+$/, '')
 
     // Success lands on the homepage with a thank-you popup. We include artistId,
-    // artistName, giftType and amountPesos so the ThankYouModal can pick the right
-    // tier and mode (group video vs solo text-card vs high/mid/low videos) without an
-    // extra round-trip.
+    // artistName, giftType and the PHP charge amount so the ThankYouModal can pick
+    // the right tier and mode (group video vs solo text-card vs high/mid/low videos)
+    // without an extra round-trip.
     const productQuery = product
       ? `&productId=${product._id}&product=${encodeURIComponent(product.name)}`
       : ''
@@ -218,10 +241,11 @@ export async function POST(req) {
       checkout_url: link.checkout_url,
       reference_number: link.reference_number,
       amount_requested_pesos: amount,
+      amount_requested_usd: giftAmountUsd,
       product_id: product?._id?.toString?.() || '',
       product_name: product?.name || '',
       product_price_usd_cents: productUsdCents,
-      exchange_rate_usd_php: product ? fx.rate : null,
+      exchange_rate_usd_php: (product || usesUsdGift) ? fx.rate : null,
     }
     donation.amount = amountCentavos
     await assignUniqueShortCode(donation) // generates + saves with unique shortCode
@@ -232,8 +256,9 @@ export async function POST(req) {
       shortCode: donation.shortCode,
       productId: product?._id || null,
       productName: product?.name || '',
-      priceUsd: product ? productUsdCents / 100 : null,
-      exchangeRate: product ? fx.rate : null,
+      priceUsd: product ? productUsdCents / 100 : giftAmountUsd,
+      exchangeRate: (product || usesUsdGift) ? fx.rate : null,
+      amountPhp: amount,
       provider: 'paymongo',
     })
   } catch (e) {

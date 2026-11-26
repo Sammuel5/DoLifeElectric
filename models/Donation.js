@@ -13,9 +13,12 @@ const DonationSchema = new mongoose.Schema({
   productImageUrl: { type: String, default: '' },
   productVideoUrl: { type: String, default: '' },
   productPriceUsdCents: { type: Number, default: 0, min: 0 },
+  // USD source amount for artist-support routes; PayMongo/PayPal still charge
+  // the converted PHP amount stored in `amount`.
+  amountUsdCents: { type: Number, default: 0, min: 0 },
   exchangeRate: { type: Number, default: null, min: 0 },
   quantity: { type: Number, default: 1, min: 1 },
-  giftType: { type: String, required: true, enum: ['food', 'clothes', 'gift', 'money'] },
+  giftType: { type: String, required: true, enum: ['food', 'clothes', 'gift', 'money', 'commissary', 'pto', 'home3', 'home5'] },
   amount: { type: Number, required: true }, // in centavos (PHP) — ₱100 = 10000
   currency: { type: String, default: 'php' },
   paymentMethod: { type: String, default: 'card' },
@@ -56,9 +59,16 @@ if (ExistingDonation) {
     productImageUrl: { type: String, default: '' },
     productVideoUrl: { type: String, default: '' },
     productPriceUsdCents: { type: Number, default: 0, min: 0 },
+    amountUsdCents: { type: Number, default: 0, min: 0 },
     exchangeRate: { type: Number, default: null, min: 0 },
     quantity: { type: Number, default: 1, min: 1 },
   })
+  // In a hot-reloaded server the existing model can retain the old enum. Add
+  // the new artist-support routes without discarding legacy values.
+  const giftTypePath = ExistingDonation.schema.path('giftType')
+  for (const value of ['commissary', 'pto', 'home3', 'home5']) {
+    if (giftTypePath?.enumValues && !giftTypePath.enumValues.includes(value)) giftTypePath.enumValues.push(value)
+  }
 }
 
 export default ExistingDonation || mongoose.model('Donation', DonationSchema)

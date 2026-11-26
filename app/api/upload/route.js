@@ -139,7 +139,13 @@ export async function POST(req) {
           // Product gift images have their own fixed Cloudinary folder so
           // they are easy to find in the Media Library:
           // dle-entertainment/images/Gifts Image/<file>
-          cloudPath: folder === 'product-images' ? 'dle-entertainment/images/Gifts Image' : '',
+          // Artist/group videos use the selected group or artist name:
+          // dle-entertainment/videos/<Group Name>/<file>
+          cloudPath: folder === 'product-images'
+            ? 'dle-entertainment/images/Gifts Image'
+            : folder === 'videos' && subfolder
+              ? `dle-entertainment/videos/${subfolder}`
+              : '',
           filename: originalName,
         })
         if (result?.url) {

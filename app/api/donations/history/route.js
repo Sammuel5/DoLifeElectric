@@ -56,7 +56,9 @@ export async function GET(req) {
       const exchangeRate = Number(donation.exchangeRate || fx.rate)
       const amountUsd = Number(donation.productPriceUsdCents || 0) > 0
         ? Number(donation.productPriceUsdCents) / 100
-        : phpToUsd(amountPhp, exchangeRate)
+        : Number(donation.amountUsdCents || 0) > 0
+          ? Number(donation.amountUsdCents) / 100
+          : phpToUsd(amountPhp, exchangeRate)
 
       return {
         _id: donation._id.toString(),

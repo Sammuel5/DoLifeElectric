@@ -4,7 +4,7 @@ import { Search } from 'lucide-react'
 import toast from 'react-hot-toast'
 import VideoModal from '@/components/VideoModal'
 import SmartImage from '@/components/SmartImage'
-import { MobileSwipeRow, DesktopCarousel } from '@/components/TalentCarousel'
+import { MobileSwipeRow } from '@/components/TalentCarousel'
 
 /*
  * TalentCard — same cinematic card used on the homepage Our Talents section.
@@ -102,19 +102,43 @@ export default function ArtistsPage() {
     }
   }, [artists])
 
+  // Keep the group relationship available to search. A group name should
+  // also find all of its artist members, even when the member's own name does
+  // not contain the search text.
+  const groupById = useMemo(() => {
+    const map = new Map()
+    artists.filter(a => a.isGroup).forEach(group => map.set(String(group._id), group))
+    return map
+  }, [artists])
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
+    const matchesOwnFields = a => (
+      a.name?.toLowerCase().includes(q) ||
+      a.title?.toLowerCase().includes(q) ||
+      a.bio?.toLowerCase().includes(q)
+    )
+
     return artists.filter(a => {
       if (filter === 'solo' && a.isGroup) return false
       if (filter === 'group' && !a.isGroup) return false
       if (!q) return true
-      return (
-        a.name?.toLowerCase().includes(q) ||
-        a.title?.toLowerCase().includes(q) ||
-        a.bio?.toLowerCase().includes(q)
-      )
+
+      // Include an artist when the searched text matches their parent group.
+      const parentGroup = a.groupId ? groupById.get(String(a.groupId)) : null
+      const parentMatches = !!parentGroup && matchesOwnFields(parentGroup)
+
+      // Also keep the group visible when the searched text matches one of its
+      // members, which makes related search results work in both directions.
+      const memberMatches = a.isGroup && artists.some(member => (
+        !member.isGroup &&
+        member.groupId && String(member.groupId) === String(a._id) &&
+        matchesOwnFields(member)
+      ))
+
+      return matchesOwnFields(a) || parentMatches || memberMatches
     })
-  }, [artists, query, filter])
+  }, [artists, query, filter, groupById])
 
   const groups = filtered.filter(a => a.isGroup)
   const individuals = filtered.filter(a => !a.isGroup)
@@ -207,13 +231,20 @@ export default function ArtistsPage() {
         </div>
 
         {loading ? (
-          <div className="hidden md:block">
-            <div className="flex gap-5 overflow-hidden">
-              {[1,2,3,4,5].map(i => (
-                <div key={i} className="flex-1 aspect-[3/4] rounded-t-[18px] rounded-b-[14px] bg-white/10 animate-pulse" style={{ flexBasis: 'calc((100% - 4 * 1.25rem) / 5)' }} />
+          <>
+            <div className="hidden md:grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-5">
+              {[1,2,3,4,5,6,7,8,9,10].map(i => (
+                <div key={i} className="aspect-[3/4] rounded-t-[18px] rounded-b-[14px] bg-white/10 animate-pulse" />
               ))}
             </div>
-          </div>
+            <div className="md:hidden">
+              <MobileSwipeRow>
+                {[1,2,3,4].map(i => (
+                  <div key={i} className="snap-start flex-shrink-0 aspect-[3/4] rounded-t-[18px] rounded-b-[14px] bg-white/10 animate-pulse" style={{ width: '44vw' }} />
+                ))}
+              </MobileSwipeRow>
+            </div>
+          </>
         ) : filtered.length === 0 ? (
           <div className="border border-white/10 p-12 text-center">
             <p className="text-white/40 font-display text-lg sm:text-xl uppercase tracking-widest">
@@ -227,7 +258,7 @@ export default function ArtistsPage() {
           </div>
         ) : (
           <div className="space-y-10 md:space-y-14">
-            {/* ======= DESKTOP (md+): horizontal carousel with arrow + dot pagination ======= */}
+            {/* ======= DESKTOP (md+): fixed grid — no sideways scrolling ======= */}
             <div className="hidden md:block">
               {filter === 'all' ? (
                 <>
@@ -237,9 +268,9 @@ export default function ArtistsPage() {
                         <h3 className="font-display text-2xl md:text-3xl text-white uppercase leading-none">Groups</h3>
                         <span className="text-white/40 text-base">({groups.length})</span>
                       </div>
-                      <DesktopCarousel>
+                      <div className="grid grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-5">
                         {groups.map(g => renderCard(g))}
-                      </DesktopCarousel>
+                      </div>
                     </section>
                   )}
                   {individuals.length > 0 && (
@@ -248,16 +279,16 @@ export default function ArtistsPage() {
                         <h3 className="font-display text-2xl md:text-3xl text-white uppercase leading-none">Artists</h3>
                         <span className="text-white/40 text-base">({individuals.length})</span>
                       </div>
-                      <DesktopCarousel>
+                      <div className="grid grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-5">
                         {individuals.map(a => renderCard(a))}
-                      </DesktopCarousel>
+                      </div>
                     </section>
                   )}
                 </>
               ) : (
-                <DesktopCarousel>
+                <div className="grid grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-5">
                   {filtered.map(a => renderCard(a))}
-                </DesktopCarousel>
+                </div>
               )}
             </div>
 

@@ -6,6 +6,7 @@ import { ArrowLeft, CalendarDays, ChevronLeft, ChevronRight, FileText, History, 
 import { useSession, signIn } from 'next-auth/react'
 import toast from 'react-hot-toast'
 import { ReceiptOverlay } from '@/components/ThankYouModal'
+import { GIFT_TYPES } from '@/lib/paymongo-config'
 
 const PAGE_SIZE = 20
 
@@ -55,6 +56,10 @@ function paymentLabel(record) {
   return record.paymentMethod && record.paymentMethod !== 'paymongo'
     ? `PayMongo · ${record.paymentMethod}`
     : 'PayMongo'
+}
+
+function giftLabel(record) {
+  return GIFT_TYPES[record.giftType]?.label || 'Support Gift'
 }
 
 export default function GiftHistoryPage() {
@@ -200,7 +205,7 @@ export default function GiftHistoryPage() {
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="text-gold text-[10px] uppercase tracking-[0.18em]">{record.productName ? 'Virtual TikTok Live Gift' : 'Support Gift'}</p>
+                      <p className="text-gold text-[10px] uppercase tracking-[0.18em]">{record.productName ? 'Virtual TikTok Live Gift' : giftLabel(record)}</p>
                       <h2 className="font-display text-lg sm:text-xl text-white uppercase leading-tight mt-1 break-words">{recordTitle(record)}</h2>
                     </div>
                     <span className={`border px-2 py-1 text-[9px] uppercase tracking-widest font-semibold ${statusClass(record.status)}`}>{record.status}</span>

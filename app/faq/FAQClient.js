@@ -2,7 +2,7 @@
 import Link from 'next/link'
 
 const faqs = [
-  { q: 'HOW DO I SEND A GIFT TO AN ARTIST?', a: 'Click on any artist card on the homepage to watch their opening video. After the video ends (or click the "Gifts" button at any time), select a gift type (Food, Clothes, Gift, or Cash), choose an amount in PHP, sign in with Google, and complete payment securely via PayMongo\'s hosted checkout.' },
+  { q: 'HOW DO I SUPPORT AN ARTIST?', a: 'Click on any artist card on the homepage to watch their opening video. After the video ends (or click the "Send a Gift" button at any time), browse the Support marketplace, open an Artist Commissary, purchase a PTO Day, or choose a Send Artist Home option. Sign in with Google when prompted and complete payment securely via PayMongo\'s hosted checkout.' },
   { q: 'DO I NEED TO SIGN IN TO SEND A GIFT?', a: 'Yes — for security and to prevent fraud, you must sign in with Google before sending a gift to an artist. This protects both you and our artists from unauthorized transactions.' },
   { q: 'IS MY PAYMENT INFORMATION SAFE?', a: 'Absolutely. All payments are processed through PayMongo, a BSP-licensed, PCI-DSS compliant Philippine payment processor. We never see or store your credit card, CVV, or e-wallet credentials on our servers — all transactions are encrypted end-to-end with TLS, and payment webhooks are verified with HMAC signatures.' },
   { q: 'WHAT PAYMENT METHODS DO YOU ACCEPT?', a: 'We accept QR Ph, GCash, Maya, GrabPay, Credit/Debit Cards (Visa/Mastercard/JCB), BPI online banking, UnionBank online banking, and 7-Eleven cash payments — all through PayMongo. All amounts are in Philippine Peso (₱).' },

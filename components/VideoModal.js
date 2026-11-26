@@ -1,6 +1,6 @@
 'use client'
 import { useState, useEffect, useRef } from 'react'
-import { X } from 'lucide-react'
+import { Gift as GiftIcon, X } from 'lucide-react'
 import GiftDonation from './GiftDonation'
 
 function getYouTubeId(url) {
@@ -70,16 +70,14 @@ export default function VideoModal({ artist, onClose }) {
          onClick={e => { if (e.target === e.currentTarget) handleClose() }}
          style={{ WebkitOverflowScrolling: 'touch' }}>
       <div className="relative w-full max-w-xl sm:max-w-2xl bg-dark-card border border-white/10 shadow-2xl my-auto mt-2 sm:mt-0 mb-safe">
-        {/* Close & Gifts buttons */}
-        <div className="absolute top-2 right-2 z-20 flex gap-2">
-          {!videoEnded && !showGifts && (
-            <button onClick={() => setShowGifts(true)}
-              className="bg-gold text-dark font-bold px-3 sm:px-4 py-2 text-xs uppercase tracking-wider hover:bg-[#E6C76A] flex items-center gap-1.5 min-h-[36px] active:scale-95">
-              🎁 <span className="hidden sm:inline">Gifts</span>
-            </button>
-          )}
-          <button onClick={handleClose} className="text-white/70 hover:text-gold bg-black/60 rounded-full p-2 active:scale-90" aria-label="Close">
-            <X size={20} />
+        {/* Keep the media unobstructed: close is the only control over the video. */}
+        <div className="absolute top-2 right-2 z-20">
+          <button
+            onClick={handleClose}
+            className="text-white/75 hover:text-gold bg-black/65 border border-white/15 rounded-full p-2 active:scale-90 transition-colors"
+            aria-label="Close"
+          >
+            <X size={19} />
           </button>
         </div>
 
@@ -136,7 +134,9 @@ export default function VideoModal({ artist, onClose }) {
                 <h3 className="font-display text-2xl sm:text-3xl gold-text uppercase text-center">Support {artist.name}</h3>
                 <p className="text-white/70 text-center max-w-md text-xs sm:text-sm">Send a gift to show support, or exit to continue browsing.</p>
                 <div className="flex flex-col w-full max-w-xs gap-3">
-                  <button onClick={() => setShowGifts(true)} className="btn-gold py-3.5">🎁 Send a Gift</button>
+                  <button onClick={() => setShowGifts(true)} className="btn-gold py-3.5 flex items-center justify-center gap-2">
+                    <GiftIcon size={17} strokeWidth={1.8} /> Send a Gift
+                  </button>
                   <button onClick={handleClose} className="btn-outline py-3.5">Exit</button>
                 </div>
               </div>
@@ -149,10 +149,21 @@ export default function VideoModal({ artist, onClose }) {
         )}
 
         {!showGifts && (
-          <div className="p-4 sm:p-5 bg-dark-card">
-            <h3 className="font-display text-lg sm:text-2xl text-white uppercase tracking-wide leading-tight break-words">{artist.name}</h3>
-            {artist.title && <p className="text-gold text-xs sm:text-sm mt-1 uppercase tracking-widest break-words">{artist.title}</p>}
-            {artist.bio && <p className="text-white/60 text-xs sm:text-sm mt-2 line-clamp-4">{artist.bio}</p>}
+          <div className="p-4 sm:p-5 bg-dark-card border-t border-white/10">
+            <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+              <div className="min-w-0 flex-1">
+                <h3 className="font-display text-lg sm:text-2xl text-white uppercase tracking-wide leading-tight break-words">{artist.name}</h3>
+                {artist.title && <p className="text-gold text-xs sm:text-sm mt-1 uppercase tracking-widest break-words">{artist.title}</p>}
+                {artist.bio && <p className="text-white/60 text-xs sm:text-sm mt-2 line-clamp-4 leading-relaxed">{artist.bio}</p>}
+              </div>
+              <button
+                onClick={() => setShowGifts(true)}
+                className="w-full sm:w-auto flex-shrink-0 inline-flex items-center justify-center gap-2 border border-gold/60 bg-gold/10 hover:bg-gold hover:text-dark text-gold px-4 py-3 text-xs uppercase tracking-[0.12em] font-semibold transition-colors active:scale-[0.98]"
+              >
+                <GiftIcon size={16} strokeWidth={1.8} />
+                <span>Send a Gift</span>
+              </button>
+            </div>
           </div>
         )}
       </div>

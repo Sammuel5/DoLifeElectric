@@ -5,7 +5,9 @@ import { isPayPalConfigured, getPayPalClientId, getPayPalEnvironment } from '@/l
 /**
  * PayPalButton — renders PayPal Smart Payment Buttons inside an iframe/popup.
  * Props:
- *   artist, giftType, amountPesos, message: form data (same as PayMongo flow)
+ *   artist, giftType, amountUsd/amountPesos, message: form data. New artist
+ *   support routes use USD source amounts; product purchases keep the legacy
+ *   amountPesos prop because the server reads the catalog price.
  *   disabled: boolean (true while submitting other provider)
  *   onStart: () => void
  *   onSuccess: ({ donationId }) => void  — fires when payment completes
@@ -17,7 +19,8 @@ export default function PayPalButton({
   productId = null,
   productName = '',
   giftType,
-  amountPesos,
+  amountUsd = null,
+  amountPesos = null,
   message,
   disabled,
   onStart,
@@ -77,7 +80,8 @@ export default function PayPalButton({
                 productId: productId || null,
                 productName: productName || '',
                 giftType,
-                amountPesos: Number(amountPesos),
+                amountUsd: amountUsd == null ? null : Number(amountUsd),
+                amountPesos: amountPesos == null ? null : Number(amountPesos),
                 message: message || '',
               }),
             })
@@ -129,7 +133,7 @@ export default function PayPalButton({
       console.error('[paypal] render error:', e)
       setSdkError(true)
     }
-  }, [sdkReady, disabled, artist, productId, productName, giftType, amountPesos, message, onStart, onSuccess, onError, onCancel])
+  }, [sdkReady, disabled, artist, productId, productName, giftType, amountUsd, amountPesos, message, onStart, onSuccess, onError, onCancel])
 
   if (sdkError) {
     return null // PayPal not configured or failed to load — hide the option entirely

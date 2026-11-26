@@ -1036,18 +1036,21 @@ const uploadFile = async (e, field) => {
     fd.append('file', file)
     fd.append('folder', field === 'image' ? 'images' : 'videos')
 
-    // For IMAGE uploads, organize files into a subfolder based on the group:
-    //   - If this entry IS a group → use its own name
-    //   - If this entry is a member of a group → use the parent group's name
-    //   - Otherwise (solo artist) → no subfolder (keep flat)
-    // Videos are NOT subfoldered (keploads simple; can extend later).
-    if (field === 'image') {
+    // Organize artist media into a folder based on the group/artist:
+    //   - A group uses its own name.
+    //   - A group member uses the parent group's name.
+    //   - A solo artist uses the artist's own name.
+    // Artist videos therefore land in:
+    //   dle-entertainment/videos/<Group Name>/<original filename>
+    if (field === 'image' || field === 'videoUrl') {
       let subfolder = ''
       if (form.isGroup && form.name?.trim()) {
         subfolder = form.name.trim()
       } else if (!form.isGroup && form.groupId) {
         const parent = groups.find(g => String(g._id) === String(form.groupId))
         if (parent?.name) subfolder = parent.name
+      } else if (form.name?.trim()) {
+        subfolder = form.name.trim()
       }
       if (subfolder) fd.append('subfolder', subfolder)
     }
@@ -1838,7 +1841,8 @@ function DonationsView({ isSuperAdmin, onRefresh }) {
     setExporting(false)
   }
 
-  const giftEmojis = { food: '🍱', clothes: '👗', gift: '🎁', money: '💝' }
+  const giftEmojis = { food: '🍱', clothes: '👗', gift: '🎁', money: '💝', commissary: '💳', pto: '📅', home3: '🏠', home5: '🏠' }
+  const giftLabels = { food: 'Food', clothes: 'Clothes / Outfit', gift: 'Support Gift', money: 'Cash Tip', commissary: 'Artist Commissary', pto: 'Purchase a PTO Day', home3: 'Send Artist Home · 3 Days', home5: 'Send Artist Home · 5 Days' }
 
   const updateStatus = async (id, newStatus) => {
     setSavingId(id)
@@ -2130,7 +2134,7 @@ function DonationsView({ isSuperAdmin, onRefresh }) {
                         <span className="block text-[9px] uppercase tracking-wider" style={{ color: 'var(--gold)' }}>TikTok Gift</span>
                       </>
                     ) : (
-                      <><span>{giftEmojis[d.giftType] || '🎁'}</span> <span className="hidden sm:inline text-[10px] sm:text-xs capitalize" style={{ color: 'var(--text-muted)' }}>{d.giftType}</span></>
+                      <><span>{giftEmojis[d.giftType] || '🎁'}</span> <span className="hidden sm:inline text-[10px] sm:text-xs" style={{ color: 'var(--text-muted)' }}>{giftLabels[d.giftType] || d.giftType}</span></>
                     )}
                   </td>
                   <td className="p-3 sm:p-4">
@@ -3741,6 +3745,8 @@ function formatDonationDual(donation, rate) {
   const pesos = Number(donation?.amount || 0) / 100
   const usd = Number(donation?.productPriceUsdCents || 0) > 0
     ? Number(donation.productPriceUsdCents) / 100
-    : pesos / Number(rate || 58)
+    : Number(donation?.amountUsdCents || 0) > 0
+      ? Number(donation.amountUsdCents) / 100
+      : pesos / Number(rate || 58)
   return `$${usd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} · ₱${pesos.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 }

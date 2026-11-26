@@ -8,7 +8,7 @@ import Donation from '@/models/Donation'
 import Artist from '@/models/Artist'
 import Product from '@/models/Product'
 import { assignUniqueShortCode } from '@/lib/shortCode'
-import { getUsdToPhpRate, getProductPricePesos, getProductUsdCents } from '@/lib/currency'
+import { getUsdToPhpRate, getProductPricePesos, getProductUsdCents, usdToPhp } from '@/lib/currency'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -45,7 +45,7 @@ export async function POST(req) {
     await dbConnect()
 
     const body = await req.json().catch(() => ({}))
-    const { artistId, productId, giftType: requestedGiftType, amountPesos, message = '' } = body
+    const { artistId, productId, giftType: requestedGiftType, amountPesos, amountUsd, message = '' } = body
 
     let product = null
     let fx = null
@@ -62,13 +62,36 @@ export async function POST(req) {
     }
 
     const giftType = product ? 'gift' : requestedGiftType
-    if (!product && (!giftType || !GIFT_TYPES[giftType])) {
+    const giftInfo = GIFT_TYPES[giftType]
+    let giftAmountUsd = null
+    let amount = product ? getProductPricePesos(product, fx.rate) : null
+    const usesUsdGift = !product && giftInfo?.currency === 'usd'
+
+    if (!product && !giftInfo) {
       return NextResponse.json({ error: 'Invalid gift type.' }, { status: 400 })
     }
-    if (!product && (typeof amountPesos !== 'number' || !Number.isFinite(amountPesos))) {
-      return NextResponse.json({ error: 'Invalid amount.' }, { status: 400 })
+
+    if (!product && usesUsdGift) {
+      if (typeof amountUsd !== 'number' || !Number.isFinite(amountUsd)) {
+        return NextResponse.json({ error: 'Invalid USD amount.' }, { status: 400 })
+      }
+      giftAmountUsd = Math.round(amountUsd * 100) / 100
+      const minimumUsd = Number(giftInfo.minimumUsd || 1)
+      if (giftAmountUsd < minimumUsd) {
+        return NextResponse.json({
+          error: `${giftInfo.label} requires a minimum contribution of $${minimumUsd.toFixed(2)}.`,
+        }, { status: 400 })
+      }
+      fx = await getUsdToPhpRate()
+      amount = Math.round(usdToPhp(giftAmountUsd, fx.rate) * 100) / 100
+    } else if (!product) {
+      // Legacy PHP gift records remain accepted for backward compatibility.
+      if (typeof amountPesos !== 'number' || !Number.isFinite(amountPesos)) {
+        return NextResponse.json({ error: 'Invalid amount.' }, { status: 400 })
+      }
+      amount = Math.round(amountPesos * 100) / 100
     }
-    const amount = product ? getProductPricePesos(product, fx.rate) : Math.round(amountPesos * 100) / 100
+
     if (amount < 1) return NextResponse.json({ error: 'Minimum gift amount is ₱1.00' }, { status: 400 })
     if (amount > 100000) return NextResponse.json({ error: 'Maximum gift amount is ₱100,000' }, { status: 400 })
 
@@ -89,7 +112,6 @@ export async function POST(req) {
       } catch (_) {}
     }
 
-    const giftInfo = GIFT_TYPES[giftType]
     const shortMsg = cleanMessage.slice(0, 80)
     const description = product
       ? `🎁 ${product.name}${shortMsg ? ` — "${shortMsg}"` : ''}`
@@ -107,7 +129,8 @@ export async function POST(req) {
       productImageUrl: product?.imageUrl || '',
       productVideoUrl: product?.videoUrl || '',
       productPriceUsdCents: product ? productUsdCents : 0,
-      exchangeRate: product ? fx.rate : null,
+      amountUsdCents: giftAmountUsd != null ? Math.round(giftAmountUsd * 100) : 0,
+      exchangeRate: (product || usesUsdGift) ? fx.rate : null,
       quantity: 1,
       giftType,
       amount: 0,
@@ -135,10 +158,11 @@ export async function POST(req) {
       order_id: order.id,
       reference_number: referenceNumber,
       amount_requested_pesos: amount,
+      amount_requested_usd: giftAmountUsd,
       product_id: product?._id?.toString?.() || '',
       product_name: product?.name || '',
       product_price_usd_cents: productUsdCents,
-      exchange_rate_usd_php: product ? fx.rate : null,
+      exchange_rate_usd_php: (product || usesUsdGift) ? fx.rate : null,
     }
     donation.amount = amountCentavos
     await assignUniqueShortCode(donation)
@@ -151,8 +175,9 @@ export async function POST(req) {
       shortCode: donation.shortCode,
       productId: product?._id?.toString?.() || null,
       productName: product?.name || '',
-      priceUsd: product ? productUsdCents / 100 : null,
-      exchangeRate: product ? fx.rate : null,
+      priceUsd: product ? productUsdCents / 100 : giftAmountUsd,
+      exchangeRate: (product || usesUsdGift) ? fx.rate : null,
+      amountPhp: amount,
       provider: 'paypal',
     })
   } catch (e) {

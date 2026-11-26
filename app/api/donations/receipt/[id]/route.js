@@ -40,7 +40,9 @@ export async function GET(req, { params }) {
     const receiptFx = donation.exchangeRate || (await getUsdToPhpRate()).rate
     const amountUsd = donation.productPriceUsdCents
       ? donation.productPriceUsdCents / 100
-      : phpToUsd(pesoAmt, receiptFx)
+      : donation.amountUsdCents
+        ? donation.amountUsdCents / 100
+        : phpToUsd(pesoAmt, receiptFx)
     const paidAt = donation.paidAt || donation.updatedAt || donation.createdAt
 
     return NextResponse.json({

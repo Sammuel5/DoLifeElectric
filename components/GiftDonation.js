@@ -280,7 +280,7 @@ export default function GiftDonation({ artist = null, onBack, onClose }) {
               </button>
               <button
                 type="button"
-                onClick={() => setProvider('cashapp')}
+                onClick={() => { if (requireLogin()) setProvider('cashapp') }}
                 disabled={loading || payPalBusy}
                 className={`p-2.5 sm:p-3 text-center transition-all border-2 disabled:opacity-50 ${
                   provider === 'cashapp' ? 'border-[#00D64F] bg-[#00D64F]/10 text-[#00D64F]' : 'border-white/10 hover:border-[#00D64F]/60 text-white/70'

@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { ChevronLeft, ChevronRight, Heart, Lock, Package, Play, Search, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Heart, ListFilter, Lock, Package, Play, Search, X } from 'lucide-react'
 import ProductPurchase from '@/components/ProductPurchase'
 import SmartImage from '@/components/SmartImage'
 
@@ -11,6 +11,7 @@ export default function SupportPage() {
   const [products, setProducts] = useState([])
   const [loadingProducts, setLoadingProducts] = useState(true)
   const [query, setQuery] = useState('')
+  const [sortBy, setSortBy] = useState('name') // name | price-desc | price-asc
   const [page, setPage] = useState(1)
   const [detailProduct, setDetailProduct] = useState(null)
   const [selectedProduct, setSelectedProduct] = useState(null)
@@ -40,13 +41,22 @@ export default function SupportPage() {
         ))
       : products
 
-    // Put the most expensive gifts first. Use the USD source-of-truth cents
-    // so the ordering remains correct for both currencies and legacy products.
+    const priceCents = product => Number(product.priceUsdCents || 0)
+    const alphabetical = (a, b) => (
+      String(a.name || '').localeCompare(String(b.name || ''), undefined, { sensitivity: 'base', numeric: true })
+      || Number(a.order || 0) - Number(b.order || 0)
+    )
+
     return [...matches].sort((a, b) => {
-      const priceDiff = Number(b.priceUsdCents || 0) - Number(a.priceUsdCents || 0)
-      return priceDiff || Number(a.order || 0) - Number(b.order || 0)
+      if (sortBy === 'price-desc') {
+        return priceCents(b) - priceCents(a) || alphabetical(a, b)
+      }
+      if (sortBy === 'price-asc') {
+        return priceCents(a) - priceCents(b) || alphabetical(a, b)
+      }
+      return alphabetical(a, b)
     })
-  }, [products, query])
+  }, [products, query, sortBy])
 
   const totalPages = Math.max(1, Math.ceil(filteredProducts.length / PRODUCTS_PER_PAGE))
   const currentPage = Math.min(page, totalPages)
@@ -57,7 +67,7 @@ export default function SupportPage() {
 
   useEffect(() => {
     setPage(1)
-  }, [query])
+  }, [query, sortBy])
 
   useEffect(() => {
     if (page > totalPages) setPage(totalPages)
@@ -128,16 +138,33 @@ export default function SupportPage() {
                 </span>
               </div>
             </div>
-            <div className="relative w-full md:w-72">
-              <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-white/45 pointer-events-none" />
-              <input
-                type="search"
-                value={query}
-                onChange={e => setQuery(e.target.value)}
-                placeholder="Search gifts..."
-                aria-label="Search products"
-                className="form-input !bg-black/35 !border-white/15 focus:!border-gold !pl-10 rounded-none"
-              />
+            <div className="flex flex-col sm:flex-row gap-3 w-full md:w-auto">
+              <div className="relative w-full sm:w-64">
+                <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-white/45 pointer-events-none" />
+                <input
+                  type="search"
+                  value={query}
+                  onChange={e => setQuery(e.target.value)}
+                  placeholder="Search gifts..."
+                  aria-label="Search products"
+                  className="form-input !bg-black/35 !border-white/15 focus:!border-gold !pl-10 rounded-none"
+                />
+              </div>
+              <div className="relative w-full sm:w-56">
+                <ListFilter size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gold/75 pointer-events-none z-10" />
+                <label htmlFor="gift-sort" className="sr-only">Sort gifts</label>
+                <select
+                  id="gift-sort"
+                  value={sortBy}
+                  onChange={e => setSortBy(e.target.value)}
+                  aria-label="Sort gifts"
+                  className="form-input w-full !bg-black/35 !border-white/15 focus:!border-gold !pl-10 !pr-8 rounded-none uppercase tracking-wider text-[11px]"
+                >
+                  <option value="name">Alphabetical (A–Z)</option>
+                  <option value="price-desc">Price: High to Low</option>
+                  <option value="price-asc">Price: Low to High</option>
+                </select>
+              </div>
             </div>
           </div>
 

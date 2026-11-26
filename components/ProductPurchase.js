@@ -5,12 +5,13 @@ import { ArrowLeft, Heart, Lock, Shield } from 'lucide-react'
 import { useSession, signIn } from 'next-auth/react'
 import toast from 'react-hot-toast'
 import PayPalButton from './PayPalButton'
+import CashAppPayment from './CashAppPayment'
 import { isPayPalConfigured } from '@/lib/paypal-client'
 
 export default function ProductPurchase({ product, onBack }) {
   const { data: session } = useSession()
   const [message, setMessage] = useState('')
-  const [provider, setProvider] = useState('paymongo')
+  const [provider, setProvider] = useState('paymongo') // paymongo | paypal | cashapp
   const [loading, setLoading] = useState(false)
   const [payPalBusy, setPayPalBusy] = useState(false)
   const payPalAvailable = isPayPalConfigured()
@@ -107,7 +108,7 @@ export default function ProductPurchase({ product, onBack }) {
 
       <div className="mb-5">
         <label className="text-xs uppercase tracking-widest text-white/60 mb-2 block">Payment Method</label>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
           <button
             type="button"
             onClick={() => setProvider('paymongo')}
@@ -129,6 +130,16 @@ export default function ProductPurchase({ product, onBack }) {
             <div className="text-[10px] sm:text-xs font-semibold tracking-wide">PayPal / Card</div>
             <div className="text-[9px] mt-0.5 opacity-70">{payPalAvailable ? 'International checkout' : 'Setup in progress'}</div>
           </button>
+          <button
+            type="button"
+            onClick={() => setProvider('cashapp')}
+            disabled={loading || payPalBusy}
+            className={`p-3 text-center transition-all border-2 disabled:opacity-50 ${provider === 'cashapp' ? 'border-[#00D64F] bg-[#00D64F]/10 text-[#00D64F]' : 'border-white/10 hover:border-[#00D64F]/60 text-white/70'}`}
+          >
+            <div className="text-lg mb-0.5">💵</div>
+            <div className="text-[10px] sm:text-xs font-semibold tracking-wide">Cash App</div>
+            <div className="text-[9px] mt-0.5 opacity-70">Scan QR · Open link</div>
+          </button>
         </div>
       </div>
 
@@ -136,7 +147,7 @@ export default function ProductPurchase({ product, onBack }) {
         <button type="button" onClick={handleCheckout} disabled={loading || !session} className="btn-gold w-full flex items-center justify-center gap-2 py-3.5 disabled:opacity-60 text-base">
           {loading ? 'Redirecting…' : <><Lock size={17} /> Buy {formattedAmount} Securely</>}
         </button>
-      ) : payPalAvailable ? (
+      ) : provider === 'paypal' && payPalAvailable ? (
         <div className="w-full py-1">
           {payPalBusy && <div className="text-center text-white/60 text-xs mb-2"><Lock size={12} className="inline -mt-0.5 mr-1" /> Connecting to PayPal…</div>}
           <PayPalButton
@@ -153,6 +164,8 @@ export default function ProductPurchase({ product, onBack }) {
             onCancel={() => { toast('PayPal cancelled.', { icon: 'ℹ️' }); setPayPalBusy(false) }}
           />
         </div>
+      ) : provider === 'cashapp' ? (
+        <CashAppPayment amountUsd={amountUsd} amountLabel={formattedAmount} context="product" />
       ) : (
         <div className="w-full text-center text-white/40 text-xs py-3 border border-white/10">PayPal will be available shortly.</div>
       )}

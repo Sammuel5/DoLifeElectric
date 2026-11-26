@@ -189,7 +189,7 @@ export default function ArtistsPage() {
             {[
               { id: 'all', label: 'ALL' },
               { id: 'group', label: 'GROUP' },
-              { id: 'solo', label: 'ARIST' },
+              { id: 'solo', label: 'ARTIST' },
             ].map(f => (
               <button
                 key={f.id}

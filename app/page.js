@@ -354,7 +354,7 @@ function HomeContent() {
   const getMembers = (groupId) => artists.filter(a => a.groupId && String(a.groupId) === String(groupId))
   const parentGroup = (a) => a.groupId ? groups.find(g => String(g._id) === String(a.groupId)) : null
 
-  // Filtered list for Our Talents section (search + ALL/GROUP/ARIST)
+  // Filtered list for Our Talents section (search + ALL/GROUP/ARTIST)
   const homeFiltered = artists.filter(a => {
     if (homeFilter === 'group' && !a.isGroup) return false
     if (homeFilter === 'solo' && a.isGroup) return false
@@ -638,7 +638,7 @@ function HomeContent() {
               {[
                 { id: 'all', label: 'ALL' },
                 { id: 'group', label: 'GROUP' },
-                { id: 'solo', label: 'ARIST' }, // exact spelling per user's design
+                { id: 'solo', label: 'ARTIST' },
               ].map(f => (
                 <button
                   key={f.id}

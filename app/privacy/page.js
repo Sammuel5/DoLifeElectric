@@ -1,30 +1,30 @@
 export const metadata = { title: 'Privacy Policy — Blacklist Studios' }
 
 const H2 = ({ children }) => (
-  <h2 className="font-display text-xl md:text-2xl uppercase tracking-wide mt-10" style={{ color: 'var(--text)' }}>
+  <h2 className="font-display text-xl md:text-2xl uppercase tracking-wide mt-10" style={{ color: 'var(--legal-heading)' }}>
     {children}
   </h2>
 )
 const P = ({ children }) => (
-  <p className="mt-3 leading-relaxed text-[15px] md:text-base" style={{ color: 'var(--text-muted)' }}>{children}</p>
+  <p className="mt-3 leading-relaxed text-[15px] md:text-base" style={{ color: 'var(--legal-copy)' }}>{children}</p>
 )
 const UL = ({ children }) => (
-  <ul className="mt-3 list-disc pl-6 space-y-2 text-[15px] md:text-base leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+  <ul className="mt-3 list-disc pl-6 space-y-2 text-[15px] md:text-base leading-relaxed" style={{ color: 'var(--legal-copy)' }}>
     {children}
   </ul>
 )
 const A = ({ href, children }) => (
-  <a className="gold-text hover:underline underline-offset-2" href={href} target={href?.startsWith('http') ? '_blank' : undefined} rel="noopener noreferrer">{children}</a>
+  <a className="legal-link hover:underline underline-offset-2" href={href} target={href?.startsWith('http') ? '_blank' : undefined} rel="noopener noreferrer">{children}</a>
 )
 
 export default function PrivacyPage() {
   return (
-    <div className="py-16 md:py-24 px-4 sm:px-6 max-w-3xl mx-auto">
+    <div className="legal-page py-16 md:py-24 px-4 sm:px-6 max-w-3xl mx-auto">
       <p className="gold-text text-xs uppercase tracking-[0.4em] mb-3 font-semibold">Legal</p>
-      <h1 className="font-display font-bold text-4xl md:text-5xl uppercase leading-none mb-6" style={{ color: 'var(--text)' }}>
+      <h1 className="font-display font-bold text-4xl md:text-5xl uppercase leading-none mb-6" style={{ color: 'var(--legal-heading)' }}>
         Privacy <span className="gold-text">Policy</span>
       </h1>
-      <p className="text-sm" style={{ color: 'var(--text-muted)' }}>Last updated: September 28, 2026</p>
+      <p className="text-sm" style={{ color: 'var(--legal-copy)' }}>Last updated: September 28, 2026</p>
 
       <P>
         Blacklist Studios ("Blacklist Studios", "we", "us", or "our") operates <A href="https://dle-entertainment.com">dle-entertainment.com</A> (the "Site").

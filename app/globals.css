@@ -29,6 +29,9 @@
   --toast-border: rgba(201,168,76,0.3);
   --overlay: rgba(0,0,0,0.85);
   --card-gradient: linear-gradient(180deg, #1f1f1f 0%, #141414 100%);
+  --legal-heading: #FFFFFF;
+  --legal-copy: rgba(255,255,255,0.78);
+  --legal-link: #E6C76A;
 }
 
 html.light, html[data-theme="light"] {
@@ -51,6 +54,9 @@ html.light, html[data-theme="light"] {
   --toast-border: rgba(184,148,63,0.35);
   --overlay: rgba(247,243,235,0.88);
   --card-gradient: linear-gradient(180deg, #FFFFFF 0%, #FBF8F2 100%);
+  --legal-heading: #3B342C;
+  --legal-copy: #625A50;
+  --legal-link: #7A6528;
 }
 
 /* ========== Navbar height variables ========== */
@@ -122,6 +128,19 @@ body {
   --toast-border: rgba(201,168,76,0.3) !important;
   --overlay: rgba(0,0,0,0.85) !important;
   --shadow: 0 4px 24px rgba(0,0,0,0.4) !important;
+}
+
+/* ========== Legal pages (theme-safe contrast) ========== */
+.legal-page {
+  color: var(--legal-copy);
+}
+.legal-page .legal-link {
+  color: var(--legal-link);
+  -webkit-text-fill-color: currentColor;
+  text-decoration-thickness: 1px;
+}
+.legal-page .legal-link:hover {
+  color: var(--gold-bright);
 }
 
 .font-display { font-family: 'Oswald', 'Impact', sans-serif; letter-spacing: 0.02em; }

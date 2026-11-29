@@ -9,7 +9,8 @@ export const runtime = 'nodejs'
 
 /**
  * PATCH /api/donations/cashapp/:id/review
- * Explicit admin-only Cash App approval/rejection action.
+ * Legacy admin-only Cash App review action for older pending submissions.
+ * New submissions complete automatically after both proof fields are stored.
  */
 export async function PATCH(req, { params }) {
   try {

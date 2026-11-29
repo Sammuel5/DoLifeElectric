@@ -26,8 +26,8 @@ function formatPHP(value) {
  *   1. Create a pending, authenticated order and receive a unique order code.
  *   2. Pay externally, then submit the Cash App transaction ID and screenshot.
  *
- * Nothing in this component marks an order paid. Only the owner/admin review
- * endpoint can approve it.
+ * The server completes the order only after it has stored both proof fields;
+ * opening Cash App or displaying the QR code never completes anything.
  */
 export default function CashAppPayment({
   amountUsd = 0,
@@ -101,8 +101,8 @@ export default function CashAppPayment({
   const submitProof = async event => {
     event.preventDefault()
     if (!order?.donationId || submitting || isApproved) return
-    if (!transactionId.trim() || !payerName.trim() || !proofFile) {
-      toast.error('Enter your Cash App display name and transaction ID, then attach the screenshot.')
+    if (!transactionId.trim() || !proofFile) {
+      toast.error('Enter your Cash App transaction ID and attach the screenshot.')
       return
     }
 
@@ -119,9 +119,9 @@ export default function CashAppPayment({
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok || data.error) throw new Error(data.error || 'Could not submit payment proof')
-      setOrder(previous => ({ ...previous, status: 'submitted' }))
-      setSubmittedMessage(data.message || 'Proof submitted for admin review.')
-      toast.success('Cash App proof submitted for review')
+      setOrder(previous => ({ ...previous, status: data.status || 'approved', paymentStatus: data.paymentStatus || 'completed' }))
+      setSubmittedMessage(data.message || 'Transaction ID and screenshot received. Your order is complete.')
+      toast.success('Cash App order completed')
     } catch (error) {
       toast.error(error.message || 'Could not submit payment proof')
     } finally {
@@ -187,22 +187,22 @@ export default function CashAppPayment({
           <div className="mt-5 pt-5 border-t border-white/10 text-left">
             {isApproved ? (
               <div className="border border-emerald-400/40 bg-emerald-400/10 p-3 text-center">
-                <p className="text-emerald-300 text-sm font-semibold">Payment approved</p>
-                <p className="text-white/55 text-xs mt-1">Your Cash App payment was verified by an admin.</p>
+                <p className="text-emerald-300 text-sm font-semibold">Payment completed</p>
+                <p className="text-white/55 text-xs mt-1">Your transaction ID and screenshot were received and the order was completed automatically.</p>
               </div>
             ) : (
               <form onSubmit={submitProof} className="space-y-3">
                 <div>
                   <p className="text-[#00D64F] text-xs font-semibold uppercase tracking-widest">Submit payment proof</p>
-                  <p className="text-white/50 text-[11px] mt-1 leading-relaxed">After paying, send the transaction ID and a screenshot. Your order stays pending until an admin explicitly verifies it.</p>
+                  <p className="text-white/50 text-[11px] mt-1 leading-relaxed">After paying, send both the transaction ID and a screenshot. Once the server stores both required fields, your order completes automatically.</p>
                 </div>
-                {isSubmitted && <p className="text-amber-200 text-xs border border-amber-400/30 bg-amber-400/10 p-2">Proof submitted — waiting for admin review.</p>}
+                {isSubmitted && <p className="text-amber-200 text-xs border border-amber-400/30 bg-amber-400/10 p-2">Proof submitted — the server is finishing the order.</p>}
                 {isRejected && <p className="text-red-200 text-xs border border-red-400/30 bg-red-400/10 p-2">This proof was rejected. Check the details and submit a new screenshot.</p>}
                 {submittedMessage && <p className="text-emerald-200 text-xs">{submittedMessage}</p>}
 
                 <label className="block">
-                  <span className="text-[10px] uppercase tracking-widest text-white/60">Cash App display name</span>
-                  <input value={payerName} onChange={e => setPayerName(e.target.value)} maxLength={120} required className="form-input mt-1" placeholder="$Cashtag or payer name" disabled={submitting} />
+                  <span className="text-[10px] uppercase tracking-widest text-white/60">Cash App display name (optional)</span>
+                  <input value={payerName} onChange={e => setPayerName(e.target.value)} maxLength={120} className="form-input mt-1" placeholder="Defaults to your signed-in name" disabled={submitting} />
                 </label>
                 <label className="block">
                   <span className="text-[10px] uppercase tracking-widest text-white/60">Cash App transaction ID</span>
@@ -224,7 +224,7 @@ export default function CashAppPayment({
           </div>
 
           <p className="text-white/40 text-[10px] leading-relaxed mt-4 max-w-md mx-auto">
-            Cash App is an external payment option. Opening Cash App, scanning the QR code, or submitting this form does not mark the order paid. An authorized admin must approve the proof before it becomes completed.
+            Cash App is an external payment option. Opening Cash App or scanning the QR code does not complete the order. The order completes only after the server successfully stores both the transaction ID and screenshot.
           </p>
         </>
       )}

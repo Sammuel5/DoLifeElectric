@@ -33,8 +33,8 @@ export async function GET(req, { params }) {
     if (!donation) return NextResponse.json({ error: 'Not found' }, { status: 404 })
 
     // Cash App is a manual provider. Never ask PayMongo (or any external
-    // sync path) to infer its status; only the Cash App review endpoint may
-    // transition it to completed or failed.
+    // sync path) to infer its status; only successful proof submission (or the
+    // legacy Cash App review endpoint for older records) may transition it.
     if (donation.provider === 'cashapp') {
       return NextResponse.json({ status: donation.status, donation: summary(donation), manualReview: true })
     }

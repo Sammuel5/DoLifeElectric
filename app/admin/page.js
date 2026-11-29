@@ -2060,12 +2060,12 @@ function DonationsView({ isSuperAdmin, canReviewCashApp = false, onRefresh }) {
         <Callout tone="gold" icon={Crown}>
           <strong className="font-semibold">Owner access:</strong> tick the checkbox next to any gift to select it — then
           <strong> Export Selected</strong> or <strong>Delete Selected</strong> from the bar that appears.
-          Click a status badge to change a PayMongo record, or use the ✕ to remove one record. Cash App records must use the proof review action below. PayMongo statuses auto-update to
+          Click a status badge to change a PayMongo record, or use the ✕ to remove one record. Cash App orders complete automatically after both proof fields are stored. PayMongo statuses auto-update to
           <strong> completed</strong> when PayMongo confirms payment.
         </Callout>
       ) : (
         <Callout tone="info" icon={Eye}>
-          You're viewing gifts as an admin. Only the owner can edit or delete gift records; authorized donation admins can review Cash App proof.
+          You're viewing gifts as an admin. Only the owner can edit or delete gift records; authorized donation admins can view Cash App proof and completion details.
         </Callout>
       )}
 
@@ -2289,7 +2289,7 @@ function DonationsView({ isSuperAdmin, canReviewCashApp = false, onRefresh }) {
           <div className="max-w-3xl mx-auto surface-card rounded-sm p-4 sm:p-6" onClick={event => event.stopPropagation()}>
             <div className="flex items-start justify-between gap-3 mb-4">
               <div>
-                <p className="text-[#00D64F] text-[10px] uppercase tracking-[0.2em] font-semibold">Cash App payment review</p>
+                <p className="text-[#00D64F] text-[10px] uppercase tracking-[0.2em] font-semibold">Cash App proof details</p>
                 <h3 className="font-display text-xl sm:text-2xl uppercase mt-1" style={{ color: 'var(--text)' }}>{cashAppProof.orderCode || cashAppProof.donation?.shortCode || 'Order'}</h3>
               </div>
               <button type="button" onClick={() => setCashAppProof(null)} disabled={!!reviewingCashAppId} className="p-2 text-white/50 hover:text-white disabled:opacity-40" title="Close"><X size={18} /></button>
@@ -2328,7 +2328,7 @@ function DonationsView({ isSuperAdmin, canReviewCashApp = false, onRefresh }) {
       )}
 
       <p className="text-xs mt-5 text-center" style={{ color: 'var(--text-dim)' }}>
-        💡 PayMongo gifts auto-update from PayMongo. Cash App gifts stay pending until an authorized admin explicitly approves the submitted transaction ID and screenshot.
+        💡 PayMongo gifts auto-update from PayMongo. Cash App orders complete automatically after the server stores both the submitted transaction ID and screenshot; admins can view the stored proof and audit details.
       </p>
     </div>
   )

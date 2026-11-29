@@ -24,7 +24,7 @@ const DonationSchema = new mongoose.Schema({
   paymentMethod: { type: String, default: 'card' },
   message: { type: String, default: '' },
   // Cash App is an external/manual payment flow. These fields hold the
-  // authenticated buyer's proof until an owner verifies the payment.
+  // authenticated buyer's proof and automatic-completion audit trail.
   cashAppReviewStatus: { type: String, enum: ['awaiting_proof', 'submitted', 'approved', 'rejected'], default: null },
   cashAppTransactionId: { type: String, default: '' },
   cashAppPayerName: { type: String, default: '' },

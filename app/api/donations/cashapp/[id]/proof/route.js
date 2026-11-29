@@ -100,11 +100,10 @@ export async function POST(req, { params }) {
     }
 
     const transactionId = String(formData.get('transactionId') || '').trim().slice(0, 160)
-    const payerName = String(formData.get('payerName') || '').trim().slice(0, 120)
+    const payerName = (String(formData.get('payerName') || '').trim() || String(session.user.name || session.user.email || '').trim()).slice(0, 120)
     const file = formData.get('proof')
 
     if (!transactionId) return NextResponse.json({ error: 'Cash App transaction ID is required.' }, { status: 400 })
-    if (!payerName) return NextResponse.json({ error: 'Cash App display name is required.' }, { status: 400 })
     if (!file || typeof file.arrayBuffer !== 'function') {
       return NextResponse.json({ error: 'Payment screenshot is required.' }, { status: 400 })
     }
@@ -153,17 +152,25 @@ export async function POST(req, { params }) {
     donation.cashAppPayerName = payerName
     donation.cashAppProofUrl = proofUrl
     donation.cashAppProofPublicId = proofPublicId
-    donation.cashAppSubmittedAt = new Date()
-    donation.cashAppReviewStatus = 'submitted'
-    donation.cashAppReviewedAt = null
-    donation.cashAppReviewedBy = ''
-    donation.status = 'pending'
-    donation.cashAppReviewNote = ''
+    const completedAt = new Date()
+    donation.cashAppSubmittedAt = completedAt
+    // The current Cash App policy is automatic completion once the server has
+    // successfully stored both required proof fields. `reviewedBy` records
+    // that this was an automatic completion rather than an admin decision.
+    donation.cashAppReviewStatus = 'approved'
+    donation.cashAppReviewedAt = completedAt
+    donation.cashAppReviewedBy = 'system:auto-proof-submission'
+    donation.status = 'completed'
+    donation.paidAt = completedAt
+    donation.cashAppReviewNote = 'Automatically completed after transaction ID and screenshot submission.'
     donation.metadata = {
       ...(donation.metadata || {}),
       cash_app_transaction_id: transactionId,
       cash_app_payer_name: payerName,
-      cash_app_proof_submitted_at: new Date().toISOString(),
+      cash_app_proof_submitted_at: completedAt.toISOString(),
+      cash_app_auto_completed: true,
+      cash_app_auto_completed_at: completedAt.toISOString(),
+      cash_app_auto_completed_by: 'system:auto-proof-submission',
     }
     await donation.save()
 
@@ -171,7 +178,9 @@ export async function POST(req, { params }) {
       ok: true,
       orderCode: donation.shortCode || '',
       status: donation.cashAppReviewStatus,
-      message: 'Payment proof submitted. An admin will verify it before the payment is marked completed.',
+      paymentStatus: donation.status,
+      autoCompleted: true,
+      message: 'Transaction ID and screenshot received. This Cash App order is now completed automatically.',
     })
   } catch (error) {
     console.error('[cashapp proof] error:', error)

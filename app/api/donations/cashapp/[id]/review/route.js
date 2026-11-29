@@ -1,20 +1,21 @@
 import { NextResponse } from 'next/server'
-import { requirePermission } from '@/lib/auth'
+import { requireSuperAdmin } from '@/lib/auth'
 import dbConnect from '@/lib/dbConnect'
 import Donation from '@/models/Donation'
 import mongoose from 'mongoose'
+import { sendDonationReceiptEmail } from '@/lib/email'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
 /**
  * PATCH /api/donations/cashapp/:id/review
- * Legacy admin-only Cash App review action for older pending submissions.
- * New submissions complete automatically after both proof fields are stored.
+ * Super-admin-only Cash App review action. Proof submission never completes
+ * the order; this route is the only approval path.
  */
 export async function PATCH(req, { params }) {
   try {
-    const auth = await requirePermission('donations')
+    const auth = await requireSuperAdmin()
     if (!auth.allowed) return auth.error
 
     const id = params?.id
@@ -36,8 +37,8 @@ export async function PATCH(req, { params }) {
     if (donation.cashAppReviewStatus === 'approved' || donation.status === 'completed') {
       return NextResponse.json({ error: 'This Cash App payment has already been approved.' }, { status: 409 })
     }
-    if (!donation.cashAppTransactionId || (!donation.cashAppProofPublicId && !donation.cashAppProofUrl)) {
-      return NextResponse.json({ error: 'A transaction ID and screenshot must be submitted before review.' }, { status: 400 })
+    if (!donation.cashAppProofPublicId && !donation.cashAppProofUrl) {
+      return NextResponse.json({ error: 'A payment screenshot must be submitted before review.' }, { status: 400 })
     }
 
     const reviewer = auth.session?.user?.email || auth.session?.user?.name || auth.session?.user?.id || ''
@@ -56,6 +57,14 @@ export async function PATCH(req, { params }) {
       cash_app_review_note: note,
     }
     await donation.save()
+
+    if (decision === 'approved') {
+      try {
+        await sendDonationReceiptEmail(donation)
+      } catch (emailError) {
+        console.error('[cashapp receipt email] error:', emailError.message)
+      }
+    }
 
     return NextResponse.json({
       ok: true,

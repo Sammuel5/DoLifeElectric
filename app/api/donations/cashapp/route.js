@@ -24,7 +24,7 @@ function cleanMessage(value) {
  *
  * Creates a pending Cash App order before the user leaves the site. This is
  * not a completed payment; it gives the buyer a unique order code to put in
- * the Cash App note and gives the admin dashboard a record to reconcile.
+ * the Cash App note and gives the admin dashboard a record to track.
  */
 export async function POST(req) {
   try {
@@ -135,6 +135,8 @@ export async function POST(req) {
 
     await assignUniqueShortCode(donation)
 
+    // Cash App intentionally sends no email at order creation. The buyer's
+    // official receipt is sent only after the required screenshot is submitted.
     return NextResponse.json({
       donationId: donation._id.toString(),
       orderCode: donation.shortCode,

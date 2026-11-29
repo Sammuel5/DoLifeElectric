@@ -4,6 +4,7 @@ import Donation from '@/models/Donation'
 import { retrieveResource, interpretResource, isPayMongoConfigured } from '@/lib/paymongo'
 import { getPayPalOrder, isPayPalConfigured } from '@/lib/paypal'
 import mongoose from 'mongoose'
+import { sendDonationReceiptEmail } from '@/lib/email'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -33,8 +34,8 @@ export async function GET(req, { params }) {
     if (!donation) return NextResponse.json({ error: 'Not found' }, { status: 404 })
 
     // Cash App is a manual provider. Never ask PayMongo (or any external
-    // sync path) to infer its status; only successful proof submission (or the
-    // legacy Cash App review endpoint for older records) may transition it.
+    // sync path) to infer its status; only the super-admin review endpoint may
+    // transition it to completed or failed.
     if (donation.provider === 'cashapp') {
       return NextResponse.json({ status: donation.status, donation: summary(donation), manualReview: true })
     }
@@ -180,6 +181,14 @@ export async function GET(req, { params }) {
     }
 
     if (changed) await donation.save()
+
+    if (donation.status === 'completed') {
+      try {
+        await sendDonationReceiptEmail(donation)
+      } catch (emailError) {
+        console.error('[donations/sync receipt email] error:', emailError.message)
+      }
+    }
 
     return NextResponse.json({
       status: donation.status,

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import crypto from 'crypto'
 import dbConnect from '@/lib/dbConnect'
 import Donation from '@/models/Donation'
+import { sendDonationReceiptEmail } from '@/lib/email'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -339,6 +340,14 @@ export async function POST(req) {
       }
       default:
         console.log('[paymongo-webhook] unhandled event type:', eventType)
+    }
+
+    if (donation.status === 'completed') {
+      try {
+        await sendDonationReceiptEmail(donation)
+      } catch (emailError) {
+        console.error('[paymongo receipt email] error:', emailError.message)
+      }
     }
 
     return NextResponse.json({ received: true })

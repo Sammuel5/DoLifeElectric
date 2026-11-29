@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { requireSuperAdmin } from '@/lib/auth'
 import mongoose from 'mongoose'
+import { sendDonationReceiptEmail } from '@/lib/email'
 
 export const dynamic = 'force-dynamic'
 
@@ -55,6 +56,13 @@ export async function PUT(req, { params }) {
       return NextResponse.json({ error: 'Donation not found' }, { status: 404 })
     }
     console.log(`[donations/:id PUT] OK id=${id} -> status=${updated.status}`)
+    if (updated.status === 'completed') {
+      try {
+        await sendDonationReceiptEmail(updated)
+      } catch (emailError) {
+        console.error('[donations/:id receipt email] error:', emailError.message)
+      }
+    }
     return NextResponse.json(updated)
   } catch (e) {
     console.error('[donations/:id PUT] ERROR:', e)

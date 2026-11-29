@@ -65,8 +65,6 @@ export async function GET(req, { params }) {
       paymentMethod: donation.paymentMethod || donation.provider || 'paymongo',
       provider: donation.provider || 'paymongo',
       cashAppReviewStatus: donation.cashAppReviewStatus || null,
-      cashAppTransactionId: donation.cashAppTransactionId || '',
-      cashAppPayerName: donation.cashAppPayerName || '',
       cashAppSubmittedAt: donation.cashAppSubmittedAt ? new Date(donation.cashAppSubmittedAt).toISOString() : null,
       cashAppReviewedAt: donation.cashAppReviewedAt ? new Date(donation.cashAppReviewedAt).toISOString() : null,
       cashAppReviewNote: donation.cashAppReviewNote || '',

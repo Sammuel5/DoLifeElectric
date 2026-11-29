@@ -59,8 +59,6 @@ export async function GET(req) {
         { paymongoReferenceNo: regex },
         { paymongoPaymentId: regex },
         { paymongoLinkId: regex },
-        { cashAppTransactionId: regex },
-        { cashAppPayerName: regex },
         { cashAppReviewStatus: regex },
         { paypalOrderId: regex },
         { paypalPaymentId: regex },

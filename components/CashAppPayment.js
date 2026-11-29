@@ -24,10 +24,10 @@ function formatPHP(value) {
 /**
  * Cash App is deliberately a two-stage manual payment flow:
  *   1. Create a pending, authenticated order and receive a unique order code.
- *   2. Pay externally, then submit the Cash App transaction ID and screenshot.
+ *   2. Pay externally, then submit a screenshot of the Cash App payment.
  *
- * The server completes the order only after it has stored both proof fields;
- * opening Cash App or displaying the QR code never completes anything.
+ * Submitting the screenshot automatically completes the Cash App order and
+ * triggers the official receipt email.
  */
 export default function CashAppPayment({
   amountUsd = 0,
@@ -42,8 +42,6 @@ export default function CashAppPayment({
   const [order, setOrder] = useState(null)
   const [creating, setCreating] = useState(false)
   const [orderError, setOrderError] = useState('')
-  const [transactionId, setTransactionId] = useState('')
-  const [payerName, setPayerName] = useState(session?.user?.name || '')
   const [proofFile, setProofFile] = useState(null)
   const [submitting, setSubmitting] = useState(false)
   const [submittedMessage, setSubmittedMessage] = useState('')
@@ -78,7 +76,6 @@ export default function CashAppPayment({
       const data = await res.json().catch(() => ({}))
       if (!res.ok || data.error) throw new Error(data.error || 'Could not create Cash App order')
       setOrder(data)
-      setPayerName(previous => previous || session.user.name || '')
     } catch (error) {
       setOrderError(error.message || 'Could not create Cash App order')
       toast.error(error.message || 'Could not create Cash App order')
@@ -101,8 +98,8 @@ export default function CashAppPayment({
   const submitProof = async event => {
     event.preventDefault()
     if (!order?.donationId || submitting || isApproved) return
-    if (!transactionId.trim() || !proofFile) {
-      toast.error('Enter your Cash App transaction ID and attach the screenshot.')
+    if (!proofFile) {
+      toast.error('Attach the Cash App payment screenshot before submitting proof.')
       return
     }
 
@@ -110,8 +107,6 @@ export default function CashAppPayment({
     setSubmittedMessage('')
     try {
       const formData = new FormData()
-      formData.append('transactionId', transactionId.trim())
-      formData.append('payerName', payerName.trim())
       formData.append('proof', proofFile)
       const res = await fetch(`/api/donations/cashapp/${order.donationId}/proof`, {
         method: 'POST',
@@ -119,9 +114,9 @@ export default function CashAppPayment({
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok || data.error) throw new Error(data.error || 'Could not submit payment proof')
-      setOrder(previous => ({ ...previous, status: data.status || 'approved', paymentStatus: data.paymentStatus || 'completed' }))
-      setSubmittedMessage(data.message || 'Transaction ID and screenshot received. Your order is complete.')
-      toast.success('Cash App order completed')
+      setOrder(previous => ({ ...previous, status: data.status || 'approved', paymentStatus: data.paymentStatus || 'completed', receiptEmailSent: !!data.receiptEmailSent }))
+      setSubmittedMessage(data.message || 'Payment screenshot submitted. Your order was automatically approved.')
+      toast.success('Cash App payment approved')
     } catch (error) {
       toast.error(error.message || 'Could not submit payment proof')
     } finally {
@@ -187,29 +182,22 @@ export default function CashAppPayment({
           <div className="mt-5 pt-5 border-t border-white/10 text-left">
             {isApproved ? (
               <div className="border border-emerald-400/40 bg-emerald-400/10 p-3 text-center">
-                <p className="text-emerald-300 text-sm font-semibold">Payment completed</p>
-                <p className="text-white/55 text-xs mt-1">Your transaction ID and screenshot were received and the order was completed automatically.</p>
+                <p className="text-emerald-300 text-sm font-semibold">Payment approved automatically</p>
+                <p className="text-white/55 text-xs mt-1">Your screenshot was submitted and the order is complete.</p>
+                <p className="text-white/55 text-xs mt-1">{order.receiptEmailSent ? 'Your official receipt was emailed to you.' : 'Your official receipt is available in your private order history.'}</p>
               </div>
             ) : (
               <form onSubmit={submitProof} className="space-y-3">
                 <div>
-                  <p className="text-[#00D64F] text-xs font-semibold uppercase tracking-widest">Submit payment proof</p>
-                  <p className="text-white/50 text-[11px] mt-1 leading-relaxed">After paying, send both the transaction ID and a screenshot. Once the server stores both required fields, your order completes automatically.</p>
+                  <p className="text-[#00D64F] text-xs font-semibold uppercase tracking-widest">Submit payment screenshot</p>
+                  <p className="text-white/50 text-[11px] mt-1 leading-relaxed">After paying, submit a screenshot of the Cash App payment. Your order is automatically approved and the official receipt email is sent after submission.</p>
                 </div>
-                {isSubmitted && <p className="text-amber-200 text-xs border border-amber-400/30 bg-amber-400/10 p-2">Proof submitted — the server is finishing the order.</p>}
+                {isSubmitted && <p className="text-amber-200 text-xs border border-amber-400/30 bg-amber-400/10 p-2">Screenshot submitted — completing your order.</p>}
                 {isRejected && <p className="text-red-200 text-xs border border-red-400/30 bg-red-400/10 p-2">This proof was rejected. Check the details and submit a new screenshot.</p>}
                 {submittedMessage && <p className="text-emerald-200 text-xs">{submittedMessage}</p>}
 
                 <label className="block">
-                  <span className="text-[10px] uppercase tracking-widest text-white/60">Cash App display name (optional)</span>
-                  <input value={payerName} onChange={e => setPayerName(e.target.value)} maxLength={120} className="form-input mt-1" placeholder="Defaults to your signed-in name" disabled={submitting} />
-                </label>
-                <label className="block">
-                  <span className="text-[10px] uppercase tracking-widest text-white/60">Cash App transaction ID</span>
-                  <input value={transactionId} onChange={e => setTransactionId(e.target.value)} maxLength={160} required className="form-input mt-1" placeholder="Enter the transaction / payment ID" disabled={submitting} />
-                </label>
-                <label className="block">
-                  <span className="text-[10px] uppercase tracking-widest text-white/60">Payment screenshot</span>
+                  <span className="text-[10px] uppercase tracking-widest text-white/60">Payment screenshot (required)</span>
                   <span className="mt-1 flex items-center gap-2 border border-white/15 bg-black/20 px-3 py-2.5 text-xs text-white/60 cursor-pointer hover:border-[#00D64F]/50">
                     <FileImage size={15} className="text-[#00D64F] flex-shrink-0" />
                     <span className="truncate">{proofFile?.name || 'Choose JPG, PNG, or WebP screenshot'}</span>
@@ -217,14 +205,14 @@ export default function CashAppPayment({
                   </span>
                 </label>
                 <button type="submit" disabled={submitting} className="w-full inline-flex items-center justify-center gap-2 min-h-11 px-4 py-3 bg-white text-black font-bold uppercase tracking-wider text-xs hover:bg-white/85 transition-colors disabled:opacity-60">
-                  <Upload size={15} /> {submitting ? 'Submitting proof…' : (isSubmitted || isRejected ? 'Resubmit proof' : 'Submit proof for review')}
+                  <Upload size={15} /> {submitting ? 'Submitting screenshot…' : (isSubmitted || isRejected ? 'Resubmit screenshot' : 'Submit screenshot')}
                 </button>
               </form>
             )}
           </div>
 
           <p className="text-white/40 text-[10px] leading-relaxed mt-4 max-w-md mx-auto">
-            Cash App is an external payment option. Opening Cash App or scanning the QR code does not complete the order. The order completes only after the server successfully stores both the transaction ID and screenshot.
+            Cash App is an external payment option. Opening Cash App or creating the order does not send an email or complete the payment. Submit the screenshot when finished; that submission automatically completes the order and sends the official receipt email.
           </p>
         </>
       )}

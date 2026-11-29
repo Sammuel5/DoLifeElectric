@@ -5,6 +5,7 @@ import dbConnect from '@/lib/dbConnect'
 import Donation from '@/models/Donation'
 import { retrieveResource, interpretResource, isPayMongoConfigured } from '@/lib/paymongo'
 import { getPayPalOrder, isPayPalConfigured } from '@/lib/paypal'
+import { sendDonationReceiptEmail } from '@/lib/email'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -77,6 +78,11 @@ export async function POST(req) {
               last_synced_at: Date.now(),
             }
             await d.save()
+            try {
+              await sendDonationReceiptEmail(d)
+            } catch (emailError) {
+              console.error('[reconcile PayPal receipt email] error:', emailError.message)
+            }
             result.completed++
             continue
           }
@@ -136,6 +142,13 @@ export async function POST(req) {
         }
 
         if (changed) await d.save()
+        if (d.status === 'completed') {
+          try {
+            await sendDonationReceiptEmail(d)
+          } catch (emailError) {
+            console.error('[reconcile receipt email] error:', emailError.message)
+          }
+        }
       } catch (err) {
         result.errors.push({ id: d._id.toString(), error: err.message })
       }

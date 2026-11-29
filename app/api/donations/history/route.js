@@ -78,8 +78,6 @@ export async function GET(req) {
         shortCode: donation.shortCode || '',
         referenceNo: donation.paymongoReferenceNo || donation.paypalReferenceNo || `dle_${donation._id}`,
         cashAppReviewStatus: donation.cashAppReviewStatus || null,
-        cashAppTransactionId: donation.cashAppTransactionId || '',
-        cashAppPayerName: donation.cashAppPayerName || '',
         cashAppSubmittedAt: isoDate(donation.cashAppSubmittedAt),
         cashAppReviewedAt: isoDate(donation.cashAppReviewedAt),
         cashAppReviewNote: donation.cashAppReviewNote || '',

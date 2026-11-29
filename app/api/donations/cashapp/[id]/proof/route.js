@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth/next'
 import { authOptions, norm, requirePermission } from '@/lib/auth'
 import dbConnect from '@/lib/dbConnect'
 import Donation from '@/models/Donation'
+import { sendDonationReceiptEmail } from '@/lib/email'
 import mongoose from 'mongoose'
 import { existsSync } from 'fs'
 import { mkdir, writeFile } from 'fs/promises'
@@ -34,7 +35,7 @@ function safeExtension(filename, mime) {
 
 /**
  * POST /api/donations/cashapp/:id/proof
- * Authenticated buyer submits Cash App transaction details and a screenshot.
+ * Authenticated buyer submits a Cash App payment screenshot.
  */
 export async function GET(req, { params }) {
   try {
@@ -54,13 +55,12 @@ export async function GET(req, { params }) {
       : donation.cashAppProofUrl
         ? `/api/donations/cashapp/${id}/proof/image`
         : null
-    if (!proofUrl) return NextResponse.json({ error: 'No payment screenshot has been submitted.' }, { status: 404 })
     return NextResponse.json({
       proofUrl,
+      hasProof: !!proofUrl,
       orderCode: donation.shortCode || '',
-      transactionId: donation.cashAppTransactionId || '',
-      payerName: donation.cashAppPayerName || '',
       submittedAt: donation.cashAppSubmittedAt || null,
+      reviewStatus: donation.cashAppReviewStatus || 'awaiting_proof',
     })
   } catch (error) {
     console.error('[cashapp proof GET] error:', error)
@@ -99,11 +99,7 @@ export async function POST(req, { params }) {
       return NextResponse.json({ error: 'Could not read proof submission.' }, { status: 400 })
     }
 
-    const transactionId = String(formData.get('transactionId') || '').trim().slice(0, 160)
-    const payerName = (String(formData.get('payerName') || '').trim() || String(session.user.name || session.user.email || '').trim()).slice(0, 120)
     const file = formData.get('proof')
-
-    if (!transactionId) return NextResponse.json({ error: 'Cash App transaction ID is required.' }, { status: 400 })
     if (!file || typeof file.arrayBuffer !== 'function') {
       return NextResponse.json({ error: 'Payment screenshot is required.' }, { status: 400 })
     }
@@ -148,31 +144,37 @@ export async function POST(req, { params }) {
       proofUrl = `/uploads/cashapp-proofs/${filename}`
     }
 
-    donation.cashAppTransactionId = transactionId
-    donation.cashAppPayerName = payerName
     donation.cashAppProofUrl = proofUrl
     donation.cashAppProofPublicId = proofPublicId
-    const completedAt = new Date()
-    donation.cashAppSubmittedAt = completedAt
-    // The current Cash App policy is automatic completion once the server has
-    // successfully stored both required proof fields. `reviewedBy` records
-    // that this was an automatic completion rather than an admin decision.
+    const submittedAt = new Date()
+    donation.cashAppSubmittedAt = submittedAt
+    // Cash App screenshot submission is the completion event for this manual
+    // flow. The buyer should not have to wait for a separate admin action.
     donation.cashAppReviewStatus = 'approved'
-    donation.cashAppReviewedAt = completedAt
-    donation.cashAppReviewedBy = 'system:auto-proof-submission'
+    donation.cashAppReviewedAt = submittedAt
+    donation.cashAppReviewedBy = 'automatic-screenshot-approval'
     donation.status = 'completed'
-    donation.paidAt = completedAt
-    donation.cashAppReviewNote = 'Automatically completed after transaction ID and screenshot submission.'
+    donation.paidAt = submittedAt
+    donation.cashAppReviewNote = 'Automatically approved when the required payment screenshot was submitted.'
     donation.metadata = {
       ...(donation.metadata || {}),
-      cash_app_transaction_id: transactionId,
-      cash_app_payer_name: payerName,
-      cash_app_proof_submitted_at: completedAt.toISOString(),
+      cash_app_proof_submitted_at: submittedAt.toISOString(),
+      cash_app_review_decision: 'approved',
+      cash_app_reviewed_at: submittedAt.toISOString(),
+      cash_app_reviewed_by: 'automatic-screenshot-approval',
       cash_app_auto_completed: true,
-      cash_app_auto_completed_at: completedAt.toISOString(),
-      cash_app_auto_completed_by: 'system:auto-proof-submission',
     }
     await donation.save()
+
+    let receiptEmailSent = false
+    try {
+      const emailResult = await sendDonationReceiptEmail(donation)
+      receiptEmailSent = !!emailResult?.sent
+    } catch (emailError) {
+      // The payment remains completed even if the email provider is
+      // temporarily unavailable; the receipt can still be opened in history.
+      console.error('[cashapp receipt email] error:', emailError.message)
+    }
 
     return NextResponse.json({
       ok: true,
@@ -180,7 +182,10 @@ export async function POST(req, { params }) {
       status: donation.cashAppReviewStatus,
       paymentStatus: donation.status,
       autoCompleted: true,
-      message: 'Transaction ID and screenshot received. This Cash App order is now completed automatically.',
+      receiptEmailSent,
+      message: receiptEmailSent
+        ? 'Payment screenshot submitted. The order was automatically approved and your official receipt email was sent.'
+        : 'Payment screenshot submitted. The order was automatically approved. Your official receipt is available in your private order history.',
     })
   } catch (error) {
     console.error('[cashapp proof] error:', error)

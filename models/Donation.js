@@ -24,10 +24,8 @@ const DonationSchema = new mongoose.Schema({
   paymentMethod: { type: String, default: 'card' },
   message: { type: String, default: '' },
   // Cash App is an external/manual payment flow. These fields hold the
-  // authenticated buyer's proof and automatic-completion audit trail.
+  // submitted screenshot and automatic completion audit trail.
   cashAppReviewStatus: { type: String, enum: ['awaiting_proof', 'submitted', 'approved', 'rejected'], default: null },
-  cashAppTransactionId: { type: String, default: '' },
-  cashAppPayerName: { type: String, default: '' },
   cashAppProofUrl: { type: String, default: '' },
   cashAppProofPublicId: { type: String, default: '' },
   cashAppSubmittedAt: { type: Date, default: null },
@@ -54,6 +52,13 @@ const DonationSchema = new mongoose.Schema({
   status: { type: String, default: 'pending', enum: ['pending', 'completed', 'failed', 'refunded'] },
   metadata: { type: Object, default: {} },
   paidAt: { type: Date, default: null },
+  // Transactional email audit fields. Order confirmation is sent after an
+  // order code exists; the official receipt is sent only after completion.
+  orderEmailSentAt: { type: Date, default: null },
+  receiptEmailSentAt: { type: Date, default: null },
+  orderEmailSending: { type: Boolean, default: false },
+  receiptEmailSending: { type: Boolean, default: false },
+  emailLastError: { type: String, default: '' },
 }, { timestamps: true })
 
 // All money goes to DLE Entertainment's single company account via PayMongo.
@@ -74,14 +79,17 @@ if (ExistingDonation) {
     exchangeRate: { type: Number, default: null, min: 0 },
     quantity: { type: Number, default: 1, min: 1 },
     cashAppReviewStatus: { type: String, enum: ['awaiting_proof', 'submitted', 'approved', 'rejected'], default: null },
-    cashAppTransactionId: { type: String, default: '' },
-    cashAppPayerName: { type: String, default: '' },
     cashAppProofUrl: { type: String, default: '' },
     cashAppProofPublicId: { type: String, default: '' },
     cashAppSubmittedAt: { type: Date, default: null },
     cashAppReviewedAt: { type: Date, default: null },
     cashAppReviewedBy: { type: String, default: '' },
     cashAppReviewNote: { type: String, default: '' },
+    orderEmailSentAt: { type: Date, default: null },
+    receiptEmailSentAt: { type: Date, default: null },
+    orderEmailSending: { type: Boolean, default: false },
+    receiptEmailSending: { type: Boolean, default: false },
+    emailLastError: { type: String, default: '' },
   })
   // In a hot-reloaded server the existing model can retain the old enum. Add
   // the new artist-support routes without discarding legacy values.

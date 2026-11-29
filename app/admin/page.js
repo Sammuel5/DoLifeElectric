@@ -2060,12 +2060,12 @@ function DonationsView({ isSuperAdmin, canReviewCashApp = false, onRefresh }) {
         <Callout tone="gold" icon={Crown}>
           <strong className="font-semibold">Owner access:</strong> tick the checkbox next to any gift to select it — then
           <strong> Export Selected</strong> or <strong>Delete Selected</strong> from the bar that appears.
-          Click a status badge to change a PayMongo record, or use the ✕ to remove one record. Cash App orders complete automatically after both proof fields are stored. PayMongo statuses auto-update to
+          Click a status badge to change a PayMongo record, or use the ✕ to remove one record. Cash App records automatically complete when the buyer submits the required payment screenshot. PayMongo statuses auto-update to
           <strong> completed</strong> when PayMongo confirms payment.
         </Callout>
       ) : (
         <Callout tone="info" icon={Eye}>
-          You're viewing gifts as an admin. Only the owner can edit or delete gift records; authorized donation admins can view Cash App proof and completion details.
+          You're viewing gifts as an admin. Only the owner can edit or delete gift records; authorized donation admins can view Cash App screenshots. Cash App submissions are automatically approved when the required screenshot is uploaded.
         </Callout>
       )}
 
@@ -2189,8 +2189,6 @@ function DonationsView({ isSuperAdmin, canReviewCashApp = false, onRefresh }) {
                     {d.message && <div className="italic text-[10px] mt-1 truncate" style={{ color: 'var(--text-dim)', maxWidth: 180 }} title={d.message}>"{d.message}"</div>}
                     {d.provider === 'cashapp' && (
                       <div className="mt-2 space-y-0.5 text-[10px]" style={{ color: 'var(--text-muted)' }}>
-                        <div><span style={{ color: '#00D64F' }}>Payer:</span> {d.cashAppPayerName || 'Not submitted'}</div>
-                        <div className="font-mono break-all"><span style={{ color: '#00D64F' }}>Txn:</span> {d.cashAppTransactionId || 'Not submitted'}</div>
                         <div><span style={{ color: '#00D64F' }}>Submitted:</span> {d.cashAppSubmittedAt ? new Date(d.cashAppSubmittedAt).toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short' }) : 'Not submitted'}</div>
                       </div>
                     )}
@@ -2216,20 +2214,25 @@ function DonationsView({ isSuperAdmin, canReviewCashApp = false, onRefresh }) {
                   <td className="p-3 sm:p-4">
                     {d.provider === 'cashapp' ? (
                       <div className="space-y-2 min-w-[150px]">
-                        <span className={`chip ${statusChipClass(cashAppStatus)}`}>
-                          {cashAppStatusLabel(cashAppStatus)}
-                        </span>
-                        {cashAppStatus === 'submitted' && <span className="block text-[10px]" style={{ color: '#fbbf24' }}>Needs verification</span>}
-                        {canReviewCashApp && (d.cashAppProofPublicId || d.cashAppProofUrl) && cashAppStatus !== 'approved' && (
+                        {canReviewCashApp ? (
+                          <button type="button" onClick={() => openCashAppProof(d)} disabled={proofLoadingId === d._id}
+                            className={`chip ${statusChipClass(cashAppStatus)} cursor-pointer hover:brightness-125 disabled:opacity-50`}>
+                            {proofLoadingId === d._id ? 'Loading…' : cashAppStatusLabel(cashAppStatus)}
+                          </button>
+                        ) : (
+                          <span className={`chip ${statusChipClass(cashAppStatus)}`}>{cashAppStatusLabel(cashAppStatus)}</span>
+                        )}
+                        {cashAppStatus === 'submitted' && <span className="block text-[10px]" style={{ color: '#fbbf24' }}>Screenshot submitted</span>}
+                        {canReviewCashApp && cashAppStatus !== 'approved' && (
                           <button type="button" onClick={() => openCashAppProof(d)} disabled={proofLoadingId === d._id}
                             className="inline-flex items-center gap-1 text-[10px] uppercase tracking-wider font-semibold text-[#00D64F] hover:text-white disabled:opacity-50">
-                            <ImageIcon size={13} /> {proofLoadingId === d._id ? 'Loading…' : 'Review proof'}
+                            <ImageIcon size={13} /> {proofLoadingId === d._id ? 'Loading…' : (d.cashAppProofPublicId || d.cashAppProofUrl ? 'Review proof' : 'Open order')}
                           </button>
                         )}
-                        {canReviewCashApp && cashAppStatus === 'approved' && (d.cashAppProofPublicId || d.cashAppProofUrl) && (
+                        {canReviewCashApp && cashAppStatus === 'approved' && (
                           <button type="button" onClick={() => openCashAppProof(d)} disabled={proofLoadingId === d._id}
                             className="inline-flex items-center gap-1 text-[10px] uppercase tracking-wider font-semibold text-white/60 hover:text-[#00D64F] disabled:opacity-50">
-                            <ImageIcon size={13} /> View screenshot
+                            <ImageIcon size={13} /> {proofLoadingId === d._id ? 'Loading…' : (d.cashAppProofPublicId || d.cashAppProofUrl ? 'View screenshot' : 'View details')}
                           </button>
                         )}
                       </div>
@@ -2254,10 +2257,10 @@ function DonationsView({ isSuperAdmin, canReviewCashApp = false, onRefresh }) {
                   {showActions && (
                     <td className="p-3 sm:p-4 text-right">
                       <div className="inline-flex items-center gap-1 justify-end">
-                        {canReviewCashApp && d.provider === 'cashapp' && (d.cashAppProofPublicId || d.cashAppProofUrl) && (
+                        {canReviewCashApp && d.provider === 'cashapp' && (
                           <button onClick={() => openCashAppProof(d)} disabled={proofLoadingId === d._id}
                             className="p-2 inline-flex items-center justify-center rounded-sm transition-colors hover:bg-[#00D64F]/10 text-[#00D64F]/70 hover:text-[#00D64F] disabled:opacity-50"
-                            title="View Cash App screenshot"><ImageIcon size={14} /></button>
+                            title="Open Cash App proof/details"><ImageIcon size={14} /></button>
                         )}
                         {isSuperAdmin && d.provider !== 'cashapp' && (
                           <button onClick={() => syncOne(d._id)} disabled={syncingId === d._id}
@@ -2297,18 +2300,23 @@ function DonationsView({ isSuperAdmin, canReviewCashApp = false, onRefresh }) {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-2 mb-5 text-xs" style={{ color: 'var(--text-muted)' }}>
               <div><strong style={{ color: 'var(--text)' }}>Buyer:</strong> {cashAppProof.donation?.userName || '—'} · {cashAppProof.donation?.userEmail || '—'}</div>
-              <div><strong style={{ color: 'var(--text)' }}>Payer:</strong> {cashAppProof.payerName || cashAppProof.donation?.cashAppPayerName || '—'}</div>
-              <div className="font-mono break-all"><strong style={{ color: 'var(--text)' }}>Transaction ID:</strong> {cashAppProof.transactionId || cashAppProof.donation?.cashAppTransactionId || '—'}</div>
               <div><strong style={{ color: 'var(--text)' }}>Submitted:</strong> {cashAppProof.submittedAt ? new Date(cashAppProof.submittedAt).toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short' }) : '—'}</div>
               <div><strong style={{ color: 'var(--text)' }}>Amount:</strong> {formatDonationDual(cashAppProof.donation, fxRate)}</div>
               <div><strong style={{ color: 'var(--text)' }}>Review status:</strong> {cashAppProof.donation?.cashAppReviewStatus || 'awaiting_proof'}</div>
             </div>
 
             <div className="bg-black/20 border border-white/10 p-2 sm:p-3 flex items-center justify-center min-h-[220px]">
-              <img src={cashAppProof.proofUrl} alt={`Cash App payment proof for ${cashAppProof.orderCode || 'order'}`} className="max-h-[60vh] max-w-full object-contain" />
+              {cashAppProof.proofUrl ? (
+                <img src={cashAppProof.proofUrl} alt={`Cash App payment proof for ${cashAppProof.orderCode || 'order'}`} className="max-h-[60vh] max-w-full object-contain" />
+              ) : (
+                <div className="text-center text-sm" style={{ color: 'var(--text-muted)' }}>
+                  <ImageIcon size={28} className="mx-auto mb-2 opacity-50" />
+                  No payment screenshot has been submitted yet.
+                </div>
+              )}
             </div>
 
-            {cashAppProof.donation?.cashAppReviewStatus !== 'approved' && cashAppProof.donation?.status !== 'completed' && canReviewCashApp && (
+            {cashAppProof.proofUrl && cashAppProof.donation?.cashAppReviewStatus !== 'approved' && cashAppProof.donation?.status !== 'completed' && isSuperAdmin && (
               <div className="mt-5">
                 <label className="block text-[10px] uppercase tracking-widest font-semibold mb-2" style={{ color: 'var(--text-dim)' }}>Review note (optional)</label>
                 <textarea value={reviewNote} onChange={event => setReviewNote(event.target.value)} maxLength={500} rows={2} className="form-input resize-none" placeholder="Record why the proof was approved or rejected…" disabled={!!reviewingCashAppId} />
@@ -2328,7 +2336,7 @@ function DonationsView({ isSuperAdmin, canReviewCashApp = false, onRefresh }) {
       )}
 
       <p className="text-xs mt-5 text-center" style={{ color: 'var(--text-dim)' }}>
-        💡 PayMongo gifts auto-update from PayMongo. Cash App orders complete automatically after the server stores both the submitted transaction ID and screenshot; admins can view the stored proof and audit details.
+        💡 PayMongo gifts auto-update from PayMongo. Cash App orders automatically become completed when the buyer submits the required screenshot, and the official receipt email is sent after that submission.
       </p>
     </div>
   )

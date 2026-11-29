@@ -6,9 +6,7 @@ import { GIFT_TYPES } from '@/lib/paymongo-config'
 import { slugify, thankYouVideoCandidates } from '@/lib/covers'
 import { useSession, signIn } from 'next-auth/react'
 import toast from 'react-hot-toast'
-import PayPalButton from './PayPalButton'
 import CashAppPayment from './CashAppPayment'
-import { isPayPalConfigured } from '@/lib/paypal-client'
 
 /**
  * Inject a <link rel="preload"> into <head> for one asset, deduplicating by href.
@@ -85,10 +83,8 @@ export default function GiftDonation({ artist = null, onBack, onClose }) {
   const [customAmount, setCustomAmount] = useState('')
   const [message, setMessage] = useState('')
   const [loading, setLoading] = useState(false)
-  const [provider, setProvider] = useState('paymongo') // 'paymongo' | 'paypal' | 'cashapp'
-  const [payPalBusy, setPayPalBusy] = useState(false)
+  const [provider, setProvider] = useState('paymongo') // 'paymongo' | 'cashapp'
   const [fxRate, setFxRate] = useState(58)
-  const payPalAvailable = isPayPalConfigured()
 
   useEffect(() => {
     let cancelled = false
@@ -198,35 +194,6 @@ export default function GiftDonation({ artist = null, onBack, onClose }) {
     if (candidates && candidates.length > 0) {
       preloadAsset(candidates[0], { as: 'video', type: 'video/mp4' })
     }
-  }
-
-  // PayPal flow runs inside a popup (no page navigation until success). After
-  // capture we navigate the main window to the same ?gift=success URL the
-  // PayMongo redirect uses, so the ThankYouModal fires identically.
-  const handlePayPalStart = () => {
-    if (!requireLogin()) return
-    setPayPalBusy(true)
-    try { preloadThankYouAssets() } catch (_) {}
-  }
-  const handlePayPalSuccess = ({ donationId }) => {
-    const params = new URLSearchParams({
-      gift: 'success',
-      ref: donationId,
-      artist: artist?.name || 'Blacklist Studios',
-      artistId: artist?._id || '',
-      giftType: giftType.id,
-      amount: String(getAmountPesos()),
-    })
-    // Hard navigate so the success URL fires the ThankYouModal + URL cleanup
-    window.location.href = `${window.location.pathname}?${params.toString()}`
-  }
-  const handlePayPalError = (msg) => {
-    toast.error(msg || 'PayPal payment failed')
-    setPayPalBusy(false)
-  }
-  const handlePayPalCancel = () => {
-    toast('PayPal cancelled.', { icon: 'ℹ️' })
-    setPayPalBusy(false)
   }
 
   const formattedAmount = () => formatDualAmount(getAmountUsd(), fxRate)
@@ -459,11 +426,11 @@ export default function GiftDonation({ artist = null, onBack, onClose }) {
 
           <div>
             <label className="text-xs uppercase tracking-widest text-white/60 mb-2 block">Payment Method</label>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => setProvider('paymongo')}
-                disabled={loading || payPalBusy}
+                disabled={loading}
                 className={`p-2.5 sm:p-3 text-center transition-all border-2 disabled:opacity-50 ${
                   provider === 'paymongo' ? 'border-gold bg-gold/10 text-gold' : 'border-white/10 hover:border-gold/50 text-white/70'
                 }`}
@@ -474,23 +441,8 @@ export default function GiftDonation({ artist = null, onBack, onClose }) {
               </button>
               <button
                 type="button"
-                onClick={() => setProvider('paypal')}
-                disabled={loading || payPalBusy || !payPalAvailable}
-                className={`p-2.5 sm:p-3 text-center transition-all border-2 disabled:opacity-50 ${
-                  provider === 'paypal' ? 'border-gold bg-gold/10 text-gold' : 'border-white/10 hover:border-gold/50 text-white/70'
-                }`}
-                title={!payPalAvailable ? 'PayPal coming soon' : ''}
-              >
-                <div className="text-lg mb-0.5">🌍</div>
-                <div className="text-[10px] sm:text-xs font-semibold tracking-wide">PayPal / Card</div>
-                <div className="text-[9px] sm:text-[10px] mt-0.5 opacity-70">
-                  {payPalAvailable ? 'International · Any Card · PayPal' : 'Setup in progress'}
-                </div>
-              </button>
-              <button
-                type="button"
                 onClick={() => { if (requireLogin()) setProvider('cashapp') }}
-                disabled={loading || payPalBusy}
+                disabled={loading}
                 className={`p-2.5 sm:p-3 text-center transition-all border-2 disabled:opacity-50 ${
                   provider === 'cashapp' ? 'border-[#00D64F] bg-[#00D64F]/10 text-[#00D64F]' : 'border-white/10 hover:border-[#00D64F]/60 text-white/70'
                 }`}
@@ -505,11 +457,6 @@ export default function GiftDonation({ artist = null, onBack, onClose }) {
                 You'll be redirected to PayMongo's secure checkout: GCash, Maya, QR Ph, GrabPay, Cards, BPI, UnionBank, 7-Eleven.
               </p>
             )}
-            {provider === 'paypal' && payPalAvailable && (
-              <p className="text-[11px] sm:text-xs text-white/40 mt-2 leading-relaxed">
-                International cards, PayPal wallet, and guest checkout accepted. PayPal auto-converts your currency to PHP.
-              </p>
-            )}
           </div>
 
           <div>
@@ -519,39 +466,19 @@ export default function GiftDonation({ artist = null, onBack, onClose }) {
           </div>
 
           {provider === 'paymongo' ? (
-            <button onClick={handleCheckout} disabled={loading || payPalBusy}
+            <button onClick={handleCheckout} disabled={loading}
               className="btn-gold w-full flex items-center justify-center gap-2 py-3.5 sm:py-4 disabled:opacity-60 text-base sm:text-lg">
               {loading ? 'Redirecting...' : (<><Lock size={18} /> Pay {formattedAmount()} Securely</>)}
             </button>
-          ) : provider === 'paypal' && payPalAvailable ? (
-            <div className="w-full py-2">
-              {payPalBusy && (
-                <div className="text-center text-white/60 text-xs mb-2">
-                  <Lock size={12} className="inline -mt-0.5 mr-1" /> Connecting to PayPal…
-                </div>
-              )}
-              <PayPalButton
-                artist={artist}
-                giftType={giftType.id}
-                amountUsd={getAmountUsd()}
-                message={message}
-                disabled={loading}
-                onStart={handlePayPalStart}
-                onSuccess={handlePayPalSuccess}
-                onError={handlePayPalError}
-                onCancel={handlePayPalCancel}
-              />
-            </div>
-          ) : provider === 'cashapp' ? (
+          ) : (
             <CashAppPayment
               amountUsd={getAmountUsd()}
               amountLabel={formattedAmount()}
               context="gift"
+              giftType={giftType?.id}
+              artistId={artist?._id || null}
+              message={message}
             />
-          ) : (
-            <div className="w-full text-center text-white/40 text-xs py-3 border border-white/10">
-              PayPal will be available shortly.
-            </div>
           )}
 
           <div className="flex items-center justify-center gap-3 sm:gap-4 text-white/30 text-[10px] sm:text-xs flex-wrap pt-1">

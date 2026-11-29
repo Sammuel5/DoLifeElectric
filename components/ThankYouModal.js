@@ -703,7 +703,7 @@ function formatReceiptUSD(usd) {
 function paymentMethodLabel(receipt) {
   const provider = (receipt?.provider || '').toLowerCase()
   const method = (receipt?.paymentMethod || '').toLowerCase()
-  const providerLabel = provider === 'paypal' ? 'PayPal' : 'PayMongo'
+  const providerLabel = provider === 'cashapp' ? 'Cash App · Manual Verification' : provider === 'paypal' ? 'PayPal' : 'PayMongo'
   if (!method || method === provider) return providerLabel
   const known = {
     gcash: 'GCash', paymaya: 'Maya', maya: 'Maya', card: 'Credit/Debit Card',

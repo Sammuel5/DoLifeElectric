@@ -33,6 +33,10 @@ export async function PUT(req, { params }) {
 
     const update = {}
     if (body.status !== undefined) {
+      const target = await Donation.findById(id).select('provider cashAppReviewStatus').lean()
+      if (target?.provider === 'cashapp') {
+        return NextResponse.json({ error: 'Cash App payments must be approved or rejected through the Cash App review action.' }, { status: 400 })
+      }
       if (!VALID_STATUSES.includes(body.status)) {
         return NextResponse.json({ error: `Invalid status "${body.status}". Must be one of: ${VALID_STATUSES.join(', ')}` }, { status: 400 })
       }

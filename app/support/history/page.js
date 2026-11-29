@@ -52,6 +52,7 @@ function recordTitle(record) {
 }
 
 function paymentLabel(record) {
+  if (record.provider === 'cashapp') return 'Cash App · manual verification'
   if (record.provider === 'paypal') return 'PayPal'
   return record.paymentMethod && record.paymentMethod !== 'paymongo'
     ? `PayMongo · ${record.paymentMethod}`
@@ -214,6 +215,11 @@ export default function GiftHistoryPage() {
                     <span className="inline-flex items-center gap-1"><CalendarDays size={12} /> {formatDate(record.createdAt)}</span>
                     <span>{paymentLabel(record)}</span>
                     {record.shortCode && <span className="font-mono text-gold/80">{record.shortCode}</span>}
+                    {record.provider === 'cashapp' && record.cashAppReviewStatus && (
+                      <span className={record.cashAppReviewStatus === 'approved' ? 'text-emerald-300' : record.cashAppReviewStatus === 'rejected' ? 'text-red-300' : 'text-amber-200'}>
+                        Proof: {record.cashAppReviewStatus.replace('_', ' ')}
+                      </span>
+                    )}
                   </div>
                   <div className="flex flex-wrap items-end justify-between gap-3 mt-4">
                     <div>

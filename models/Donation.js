@@ -23,6 +23,17 @@ const DonationSchema = new mongoose.Schema({
   currency: { type: String, default: 'php' },
   paymentMethod: { type: String, default: 'card' },
   message: { type: String, default: '' },
+  // Cash App is an external/manual payment flow. These fields hold the
+  // authenticated buyer's proof until an owner verifies the payment.
+  cashAppReviewStatus: { type: String, enum: ['awaiting_proof', 'submitted', 'approved', 'rejected'], default: null },
+  cashAppTransactionId: { type: String, default: '' },
+  cashAppPayerName: { type: String, default: '' },
+  cashAppProofUrl: { type: String, default: '' },
+  cashAppProofPublicId: { type: String, default: '' },
+  cashAppSubmittedAt: { type: Date, default: null },
+  cashAppReviewedAt: { type: Date, default: null },
+  cashAppReviewedBy: { type: String, default: '' },
+  cashAppReviewNote: { type: String, default: '' },
   provider: { type: String, default: 'paymongo' }, // payment provider name
   paymongoLinkId: { type: String, default: '' },       // PayMongo link/checkout-session id (link_xxx / cs_xxx)
   paymongoPaymentId: { type: String, default: '' },    // PayMongo Payment ID (pay_xxx)
@@ -62,6 +73,15 @@ if (ExistingDonation) {
     amountUsdCents: { type: Number, default: 0, min: 0 },
     exchangeRate: { type: Number, default: null, min: 0 },
     quantity: { type: Number, default: 1, min: 1 },
+    cashAppReviewStatus: { type: String, enum: ['awaiting_proof', 'submitted', 'approved', 'rejected'], default: null },
+    cashAppTransactionId: { type: String, default: '' },
+    cashAppPayerName: { type: String, default: '' },
+    cashAppProofUrl: { type: String, default: '' },
+    cashAppProofPublicId: { type: String, default: '' },
+    cashAppSubmittedAt: { type: Date, default: null },
+    cashAppReviewedAt: { type: Date, default: null },
+    cashAppReviewedBy: { type: String, default: '' },
+    cashAppReviewNote: { type: String, default: '' },
   })
   // In a hot-reloaded server the existing model can retain the old enum. Add
   // the new artist-support routes without discarding legacy values.

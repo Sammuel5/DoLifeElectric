@@ -123,7 +123,7 @@ export default function SupportPage() {
           </h1>
           <p className="text-white/80 max-w-2xl mx-auto mt-6 leading-relaxed text-sm sm:text-base lg:text-lg">
             Buy one of our original icon gifts. After payment, our live host can play its matching
-            template video on TikTok Live when your order is called.
+            Gift Sneak Peek video on TikTok Live when your order is called.
           </p>
         </header>
 
@@ -235,7 +235,7 @@ export default function SupportPage() {
             <div className="border border-white/10 bg-black/25 p-7 sm:p-10 text-center">
               <Heart size={26} className="mx-auto text-gold/70 mb-3" />
               <h2 className="font-display text-xl sm:text-2xl text-white uppercase">Select a gift to continue</h2>
-              <p className="text-white/50 text-sm mt-2">Open any product above to watch its template preview and see the purchase details.</p>
+              <p className="text-white/50 text-sm mt-2">Open any product above to watch its Gift Sneak Peek and see the purchase details.</p>
             </div>
           )}
         </section>
@@ -317,16 +317,16 @@ function ProductDetailsModal({ product, onClose, onBuy }) {
             <p className="text-white/65 text-sm leading-relaxed mt-4">{product.description || 'An original Blacklist Studios gift made for TikTok Live.'}</p>
 
             <div className="mt-6">
-              <p className="text-white/45 text-[10px] uppercase tracking-[0.2em] mb-2">Live template preview</p>
+              <p className="text-white/45 text-[10px] uppercase tracking-[0.2em] mb-2">Gift Sneak Peek</p>
               {product.videoUrl ? (directVideo ? (
                 <video src={product.videoUrl} controls playsInline className="w-full max-h-56 bg-black object-contain border border-white/10" />
               ) : (
                 <a href={product.videoUrl} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-2 w-full min-h-14 border border-gold/40 text-gold hover:bg-gold/10 text-xs uppercase tracking-widest font-semibold">
-                  <Play size={16} /> Open template video
+                  <Play size={16} /> Open Gift Sneak Peek
                 </a>
               )) : (
                 <div className="flex items-center justify-center w-full min-h-14 border border-white/10 bg-black/25 text-white/40 text-xs uppercase tracking-widest text-center px-4">
-                  Template video coming soon
+                  Gift Sneak Peek coming soon
                 </div>
               )}
             </div>

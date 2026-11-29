@@ -318,7 +318,7 @@ export default function AdminPage() {
               ? <MusicActivityView isSuperAdmin={isSuperAdmin} dbDown={dbDown} />
               : <NoAccessMessage feature="Plays & Downloads" description="You don't have permission to view listener analytics. Ask the owner to grant it." />)}
             {tab === 'donations' && (canDonations
-              ? <DonationsView isSuperAdmin={isSuperAdmin} onRefresh={loadAll} dbDown={dbDown} />
+              ? <DonationsView isSuperAdmin={isSuperAdmin} canReviewCashApp={canDonations} onRefresh={loadAll} dbDown={dbDown} />
               : <NoAccessMessage feature="Gifts & Reports" description="You don't have access to gift data. Ask the owner to grant it." />)}
             {tab === 'products' && (canDonations
               ? <ProductsManager products={products} onRefresh={loadAll} />
@@ -1752,7 +1752,7 @@ function MasterCheckbox({ checked, indeterminate, onChange, title }) {
   )
 }
 
-function DonationsView({ isSuperAdmin, onRefresh }) {
+function DonationsView({ isSuperAdmin, canReviewCashApp = false, onRefresh }) {
   const [donations, setDonations] = useState([])
   const [pagination, setPagination] = useState({ page: 1, limit: PER_PAGE, total: 0, totalPages: 1, hasMore: false })
   const [page, setPage] = useState(1)
@@ -1769,6 +1769,10 @@ function DonationsView({ isSuperAdmin, onRefresh }) {
   const [selectedIds, setSelectedIds] = useState(() => new Set()) // SUPER ADMIN bulk-select
   const [bulkDeleting, setBulkDeleting] = useState(false)
   const [bulkExporting, setBulkExporting] = useState(false)
+  const [cashAppProof, setCashAppProof] = useState(null)
+  const [proofLoadingId, setProofLoadingId] = useState(null)
+  const [reviewingCashAppId, setReviewingCashAppId] = useState(null)
+  const [reviewNote, setReviewNote] = useState('')
   const [fxRate, setFxRate] = useState(58)
 
   useEffect(() => {
@@ -1853,6 +1857,52 @@ function DonationsView({ isSuperAdmin, onRefresh }) {
       else { toast.error(d.error || 'Failed'); setEditingStatus(null) }
     } catch (e) { toast.error(e.message); setEditingStatus(null) }
     setSavingId(null)
+  }
+
+  const openCashAppProof = async donation => {
+    setProofLoadingId(donation._id)
+    try {
+      const res = await fetch(`/api/donations/cashapp/${donation._id}/proof`, { cache: 'no-store' })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        toast.error(data.error || 'Could not load payment screenshot')
+        return
+      }
+      setReviewNote(donation.cashAppReviewNote || '')
+      setCashAppProof({ ...data, donation })
+    } catch (error) {
+      toast.error(error.message || 'Could not load payment screenshot')
+    } finally {
+      setProofLoadingId(null)
+    }
+  }
+
+  const reviewCashApp = async decision => {
+    const donation = cashAppProof?.donation
+    if (!donation || reviewingCashAppId) return
+    const action = decision === 'approved' ? 'approve' : 'reject'
+    if (!window.confirm(`${action === 'approve' ? 'Approve' : 'Reject'} Cash App payment ${donation.shortCode || donation._id}?`)) return
+    setReviewingCashAppId(donation._id)
+    try {
+      const res = await fetch(`/api/donations/cashapp/${donation._id}/review`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ decision, note: reviewNote }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        toast.error(data.error || `Could not ${action} Cash App payment`)
+        return
+      }
+      toast.success(decision === 'approved' ? 'Cash App payment approved' : 'Cash App proof rejected')
+      setCashAppProof(null)
+      setReviewNote('')
+      refresh()
+    } catch (error) {
+      toast.error(error.message || `Could not ${action} Cash App payment`)
+    } finally {
+      setReviewingCashAppId(null)
+    }
   }
 
   const deleteDonation = async (id, info) => {
@@ -1969,10 +2019,20 @@ function DonationsView({ isSuperAdmin, onRefresh }) {
 
   const statusChipClass = s => ({
     completed: 'chip-completed',
+    approved:  'chip-completed',
     failed:    'chip-failed',
+    rejected:  'chip-failed',
     refunded:  'chip-refunded',
     pending:   'chip-pending',
+    submitted: 'chip-pending',
+    awaiting_proof: 'chip-pending',
   }[s] || 'chip-pending')
+  const cashAppStatusLabel = s => ({
+    awaiting_proof: 'Awaiting proof',
+    submitted: 'Submitted',
+    approved: 'Approved',
+    rejected: 'Rejected',
+  }[s] || 'Awaiting proof')
   const STATUSES = ['pending', 'completed', 'failed', 'refunded']
 
   const pageNumbers = useMemo(() => {
@@ -2000,12 +2060,12 @@ function DonationsView({ isSuperAdmin, onRefresh }) {
         <Callout tone="gold" icon={Crown}>
           <strong className="font-semibold">Owner access:</strong> tick the checkbox next to any gift to select it — then
           <strong> Export Selected</strong> or <strong>Delete Selected</strong> from the bar that appears.
-          Click a status badge to change it, or use the ✕ to remove one record. Statuses auto-update to
-          <strong> completed</strong> when PayMongo/PayPal confirms payment.
+          Click a status badge to change a PayMongo record, or use the ✕ to remove one record. Cash App records must use the proof review action below. PayMongo statuses auto-update to
+          <strong> completed</strong> when PayMongo confirms payment.
         </Callout>
       ) : (
         <Callout tone="info" icon={Eye}>
-          You're viewing gifts as an admin. Only the owner can edit or delete gift records.
+          You're viewing gifts as an admin. Only the owner can edit or delete gift records; authorized donation admins can review Cash App proof.
         </Callout>
       )}
 
@@ -2075,7 +2135,8 @@ function DonationsView({ isSuperAdmin, onRefresh }) {
 
       {/* Gifts table (IIFE wraps the colCount constant so colSpan stays in sync) */}
       {(() => {
-        const colCount = isSuperAdmin ? 9 : 7 // 7 base cols (incl. Order Code) + select col + actions col (super admin)
+        const showActions = isSuperAdmin || canReviewCashApp
+        const colCount = 7 + (isSuperAdmin ? 1 : 0) + (showActions ? 1 : 0) // base cols + optional selection/actions
         return (
         <div className="surface-card overflow-x-auto no-scrollbar -mx-3 sm:mx-0 w-[calc(100%+1.5rem)] sm:w-full rounded-sm" style={{WebkitOverflowScrolling:"touch"}}>
         <table className="w-full text-sm" style={{minWidth:"720px"}}>
@@ -2093,7 +2154,7 @@ function DonationsView({ isSuperAdmin, onRefresh }) {
               <th className="p-3 sm:p-4 text-[10px] uppercase tracking-widest text-left font-semibold" style={{ color: 'var(--text-dim)' }}>Gift</th>
               <th className="p-3 sm:p-4 text-[10px] uppercase tracking-widest text-left font-semibold" style={{ color: 'var(--text-dim)' }}>Amount</th>
               <th className="p-3 sm:p-4 text-[10px] uppercase tracking-widest text-left font-semibold" style={{ color: 'var(--text-dim)' }}>Status</th>
-              {isSuperAdmin && <th className="p-3 sm:p-4 text-[10px] uppercase tracking-widest text-right font-semibold" style={{ color: 'var(--text-dim)' }}>Action</th>}
+              {showActions && <th className="p-3 sm:p-4 text-[10px] uppercase tracking-widest text-right font-semibold" style={{ color: 'var(--text-dim)' }}>Action</th>}
             </tr>
           </thead>
           <tbody>
@@ -2104,6 +2165,7 @@ function DonationsView({ isSuperAdmin, onRefresh }) {
             ) : donations.map(d => {
               const isEditingThis = editingStatus === d._id
               const isSelected = selectedIds.has(d._id)
+              const cashAppStatus = d.cashAppReviewStatus || (d.status === 'completed' ? 'approved' : 'awaiting_proof')
               return (
                 <tr key={d._id} style={{ borderBottom: '1px solid var(--border)', background: isSelected ? 'rgba(201,168,76,0.06)' : undefined }} className="row-hover transition-colors">
                   {isSuperAdmin && (
@@ -2125,6 +2187,13 @@ function DonationsView({ isSuperAdmin, onRefresh }) {
                     <span className="text-sm font-medium" style={{ color: 'var(--text)' }}>{d.userName}</span>
                     <br /><span className="text-[10px] sm:text-xs" style={{ color: 'var(--text-dim)' }}>{d.userEmail}</span>
                     {d.message && <div className="italic text-[10px] mt-1 truncate" style={{ color: 'var(--text-dim)', maxWidth: 180 }} title={d.message}>"{d.message}"</div>}
+                    {d.provider === 'cashapp' && (
+                      <div className="mt-2 space-y-0.5 text-[10px]" style={{ color: 'var(--text-muted)' }}>
+                        <div><span style={{ color: '#00D64F' }}>Payer:</span> {d.cashAppPayerName || 'Not submitted'}</div>
+                        <div className="font-mono break-all"><span style={{ color: '#00D64F' }}>Txn:</span> {d.cashAppTransactionId || 'Not submitted'}</div>
+                        <div><span style={{ color: '#00D64F' }}>Submitted:</span> {d.cashAppSubmittedAt ? new Date(d.cashAppSubmittedAt).toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short' }) : 'Not submitted'}</div>
+                      </div>
+                    )}
                   </td>
                   <td className="p-3 sm:p-4 text-xs sm:text-sm" style={{ color: 'var(--text-muted)' }}>{d.artistName || 'General'}</td>
                   <td className="p-3 sm:p-4">
@@ -2140,12 +2209,31 @@ function DonationsView({ isSuperAdmin, onRefresh }) {
                   <td className="p-3 sm:p-4">
                     <div className="gold-text font-semibold text-sm">{formatDonationDual(d, fxRate)}</div>
                     <div className="text-[9px] sm:text-[10px] mt-0.5 tracking-wider uppercase"
-                         style={{ color: d.provider === 'paypal' ? '#60a5fa' : '#C9A84C', opacity: 0.8 }}>
-                      {d.provider === 'paypal' ? 'PayPal' : 'PayMongo'}
+                         style={{ color: d.provider === 'cashapp' ? '#00D64F' : d.provider === 'paypal' ? '#60a5fa' : '#C9A84C', opacity: 0.8 }}>
+                      {d.provider === 'cashapp' ? 'Cash App · Manual' : d.provider === 'paypal' ? 'PayPal' : 'PayMongo'}
                     </div>
                   </td>
                   <td className="p-3 sm:p-4">
-                    {isSuperAdmin ? (isEditingThis ? (
+                    {d.provider === 'cashapp' ? (
+                      <div className="space-y-2 min-w-[150px]">
+                        <span className={`chip ${statusChipClass(cashAppStatus)}`}>
+                          {cashAppStatusLabel(cashAppStatus)}
+                        </span>
+                        {cashAppStatus === 'submitted' && <span className="block text-[10px]" style={{ color: '#fbbf24' }}>Needs verification</span>}
+                        {canReviewCashApp && (d.cashAppProofPublicId || d.cashAppProofUrl) && cashAppStatus !== 'approved' && (
+                          <button type="button" onClick={() => openCashAppProof(d)} disabled={proofLoadingId === d._id}
+                            className="inline-flex items-center gap-1 text-[10px] uppercase tracking-wider font-semibold text-[#00D64F] hover:text-white disabled:opacity-50">
+                            <ImageIcon size={13} /> {proofLoadingId === d._id ? 'Loading…' : 'Review proof'}
+                          </button>
+                        )}
+                        {canReviewCashApp && cashAppStatus === 'approved' && (d.cashAppProofPublicId || d.cashAppProofUrl) && (
+                          <button type="button" onClick={() => openCashAppProof(d)} disabled={proofLoadingId === d._id}
+                            className="inline-flex items-center gap-1 text-[10px] uppercase tracking-wider font-semibold text-white/60 hover:text-[#00D64F] disabled:opacity-50">
+                            <ImageIcon size={13} /> View screenshot
+                          </button>
+                        )}
+                      </div>
+                    ) : isSuperAdmin ? (isEditingThis ? (
                       <div className="flex items-center gap-1">
                         <select defaultValue={d.status} autoFocus disabled={savingId === d._id}
                           onBlur={e => { if (e.target.value !== d.status) updateStatus(d._id, e.target.value); else setEditingStatus(null) }}
@@ -2163,14 +2251,23 @@ function DonationsView({ isSuperAdmin, onRefresh }) {
                       <span className={`chip ${statusChipClass(d.status)}`}>{d.status}</span>
                     )}
                   </td>
-                  {isSuperAdmin && (
+                  {showActions && (
                     <td className="p-3 sm:p-4 text-right">
                       <div className="inline-flex items-center gap-1 justify-end">
-                        <button onClick={() => syncOne(d._id)} disabled={syncingId === d._id}
-                          className="p-2 inline-flex items-center justify-center rounded-sm transition-colors hover:bg-blue-500/10 text-blue-400/60 hover:text-blue-400 disabled:opacity-50"
-                          title="Refresh status from PayMongo"><RefreshCw size={14} className={syncingId === d._id ? 'animate-spin' : ''} /></button>
-                        <button onClick={() => deleteDonation(d._id, `${d.userName} → ${d.artistName || 'General'} · ${giftEmojis[d.giftType]} ${formatPHP(d.amount/100)} (${d.status})`)}
-                          className="p-2 inline-flex items-center justify-center rounded-sm transition-colors hover:bg-red-500/10 text-red-400/60 hover:text-red-400" title="Delete"><X size={15} /></button>
+                        {canReviewCashApp && d.provider === 'cashapp' && (d.cashAppProofPublicId || d.cashAppProofUrl) && (
+                          <button onClick={() => openCashAppProof(d)} disabled={proofLoadingId === d._id}
+                            className="p-2 inline-flex items-center justify-center rounded-sm transition-colors hover:bg-[#00D64F]/10 text-[#00D64F]/70 hover:text-[#00D64F] disabled:opacity-50"
+                            title="View Cash App screenshot"><ImageIcon size={14} /></button>
+                        )}
+                        {isSuperAdmin && d.provider !== 'cashapp' && (
+                          <button onClick={() => syncOne(d._id)} disabled={syncingId === d._id}
+                            className="p-2 inline-flex items-center justify-center rounded-sm transition-colors hover:bg-blue-500/10 text-blue-400/60 hover:text-blue-400 disabled:opacity-50"
+                            title="Refresh status from PayMongo"><RefreshCw size={14} className={syncingId === d._id ? 'animate-spin' : ''} /></button>
+                        )}
+                        {isSuperAdmin && (
+                          <button onClick={() => deleteDonation(d._id, `${d.userName} → ${d.artistName || 'General'} · ${giftEmojis[d.giftType]} ${formatPHP(d.amount/100)} (${d.status})`)}
+                            className="p-2 inline-flex items-center justify-center rounded-sm transition-colors hover:bg-red-500/10 text-red-400/60 hover:text-red-400" title="Delete"><X size={15} /></button>
+                        )}
                       </div>
                     </td>
                   )}
@@ -2187,9 +2284,51 @@ function DonationsView({ isSuperAdmin, onRefresh }) {
         <Pagination page={page} pageNumbers={pageNumbers} goToPage={goToPage} totalPages={pagination.totalPages} loading={loading} />
       )}
 
+      {cashAppProof && (
+        <div className="fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm p-4 sm:p-8 overflow-y-auto" onClick={() => { if (!reviewingCashAppId) setCashAppProof(null) }}>
+          <div className="max-w-3xl mx-auto surface-card rounded-sm p-4 sm:p-6" onClick={event => event.stopPropagation()}>
+            <div className="flex items-start justify-between gap-3 mb-4">
+              <div>
+                <p className="text-[#00D64F] text-[10px] uppercase tracking-[0.2em] font-semibold">Cash App payment review</p>
+                <h3 className="font-display text-xl sm:text-2xl uppercase mt-1" style={{ color: 'var(--text)' }}>{cashAppProof.orderCode || cashAppProof.donation?.shortCode || 'Order'}</h3>
+              </div>
+              <button type="button" onClick={() => setCashAppProof(null)} disabled={!!reviewingCashAppId} className="p-2 text-white/50 hover:text-white disabled:opacity-40" title="Close"><X size={18} /></button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-2 mb-5 text-xs" style={{ color: 'var(--text-muted)' }}>
+              <div><strong style={{ color: 'var(--text)' }}>Buyer:</strong> {cashAppProof.donation?.userName || '—'} · {cashAppProof.donation?.userEmail || '—'}</div>
+              <div><strong style={{ color: 'var(--text)' }}>Payer:</strong> {cashAppProof.payerName || cashAppProof.donation?.cashAppPayerName || '—'}</div>
+              <div className="font-mono break-all"><strong style={{ color: 'var(--text)' }}>Transaction ID:</strong> {cashAppProof.transactionId || cashAppProof.donation?.cashAppTransactionId || '—'}</div>
+              <div><strong style={{ color: 'var(--text)' }}>Submitted:</strong> {cashAppProof.submittedAt ? new Date(cashAppProof.submittedAt).toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short' }) : '—'}</div>
+              <div><strong style={{ color: 'var(--text)' }}>Amount:</strong> {formatDonationDual(cashAppProof.donation, fxRate)}</div>
+              <div><strong style={{ color: 'var(--text)' }}>Review status:</strong> {cashAppProof.donation?.cashAppReviewStatus || 'awaiting_proof'}</div>
+            </div>
+
+            <div className="bg-black/20 border border-white/10 p-2 sm:p-3 flex items-center justify-center min-h-[220px]">
+              <img src={cashAppProof.proofUrl} alt={`Cash App payment proof for ${cashAppProof.orderCode || 'order'}`} className="max-h-[60vh] max-w-full object-contain" />
+            </div>
+
+            {cashAppProof.donation?.cashAppReviewStatus !== 'approved' && cashAppProof.donation?.status !== 'completed' && canReviewCashApp && (
+              <div className="mt-5">
+                <label className="block text-[10px] uppercase tracking-widest font-semibold mb-2" style={{ color: 'var(--text-dim)' }}>Review note (optional)</label>
+                <textarea value={reviewNote} onChange={event => setReviewNote(event.target.value)} maxLength={500} rows={2} className="form-input resize-none" placeholder="Record why the proof was approved or rejected…" disabled={!!reviewingCashAppId} />
+                <div className="flex flex-col sm:flex-row gap-2 mt-3">
+                  <button type="button" onClick={() => reviewCashApp('approved')} disabled={!!reviewingCashAppId} className="flex-1 inline-flex items-center justify-center gap-2 min-h-11 px-4 py-3 bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 font-semibold uppercase tracking-wider text-xs hover:bg-emerald-500/25 disabled:opacity-50">
+                    <Check size={15} /> {reviewingCashAppId ? 'Saving…' : 'Approve payment'}
+                  </button>
+                  <button type="button" onClick={() => reviewCashApp('rejected')} disabled={!!reviewingCashAppId} className="flex-1 inline-flex items-center justify-center gap-2 min-h-11 px-4 py-3 bg-red-500/10 border border-red-400/40 text-red-300 font-semibold uppercase tracking-wider text-xs hover:bg-red-500/20 disabled:opacity-50">
+                    <X size={15} /> Reject proof
+                  </button>
+                </div>
+              </div>
+            )}
+            {cashAppProof.donation?.cashAppReviewNote && <p className="text-xs mt-4 p-3 bg-white/5" style={{ color: 'var(--text-muted)' }}><strong style={{ color: 'var(--text)' }}>Previous note:</strong> {cashAppProof.donation.cashAppReviewNote}</p>}
+          </div>
+        </div>
+      )}
+
       <p className="text-xs mt-5 text-center" style={{ color: 'var(--text-dim)' }}>
-        💡 All gift funds go to Blacklist Studios' PayMongo wallet. Distribute to artists manually using this list.
-        Paid gifts are auto-marked <span style={{ color: '#34d399' }}>completed</span> by PayMongo webhook.
+        💡 PayMongo gifts auto-update from PayMongo. Cash App gifts stay pending until an authorized admin explicitly approves the submitted transaction ID and screenshot.
       </p>
     </div>
   )
@@ -3573,7 +3712,7 @@ function ProductsManager({ products, onRefresh }) {
       const data = await res.json()
       if (!res.ok || !data.url) throw new Error(data.error || 'Upload failed')
       setForm(prev => ({ ...prev, [field]: data.url }))
-      toast.success(field === 'imageUrl' ? 'Product icon uploaded' : 'Template video uploaded')
+      toast.success(field === 'imageUrl' ? 'Product icon uploaded' : 'Gift Sneak Peek uploaded')
     } catch (e) {
       toast.error(e.message || 'Upload failed')
     } finally {
@@ -3648,8 +3787,8 @@ function ProductsManager({ products, onRefresh }) {
           </h3>
         </div>
         <p className="text-xs leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-          Add the icon fans will buy and, if available, the template video your operator will play on TikTok Live.
-          The video can be added later. Hidden products stay in this dashboard but disappear from the public Support page.
+          Add the icon fans will buy and, if available, the Gift Sneak Peek video your operator will play on TikTok Live.
+          You can add or replace the video later. Only admins can manage it; hidden products stay in this dashboard but disappear from the public Support page.
         </p>
         <input required maxLength={120} placeholder="Product name * (e.g. Galaxy Burst)" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} className="form-input" />
         <textarea maxLength={600} rows={3} placeholder="Description shown before checkout" value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} className="form-input resize-none" />
@@ -3670,10 +3809,10 @@ function ProductsManager({ products, onRefresh }) {
         </div>
 
         <div>
-          <label className="block text-[10px] sm:text-xs uppercase tracking-widest mb-2 font-semibold" style={{ color: 'var(--text-dim)' }}>TikTok Live Template Video <span className="normal-case tracking-normal font-normal">(optional)</span></label>
+          <label className="block text-[10px] sm:text-xs uppercase tracking-widest mb-2 font-semibold" style={{ color: 'var(--text-dim)' }}>Gift Sneak Peek Video <span className="normal-case tracking-normal font-normal">(optional)</span></label>
           <input type="file" accept="video/*" disabled={uploading === 'videoUrl'} onChange={e => uploadAsset(e, 'videoUrl', 'product-videos')} className="text-[10px] sm:text-xs mb-2 block w-full min-w-0 truncate" style={{ color: 'var(--text-muted)' }} />
           <input placeholder="or paste MP4/video URL (optional)" value={form.videoUrl} onChange={e => setForm({ ...form, videoUrl: e.target.value })} className="form-input" />
-          {uploading === 'videoUrl' && <p className="text-[11px] gold-text mt-1">Uploading template video…</p>}
+          {uploading === 'videoUrl' && <p className="text-[11px] gold-text mt-1">Uploading Gift Sneak Peek…</p>}
           {form.videoUrl && <video src={form.videoUrl} controls muted className="mt-2 w-full max-h-44 bg-black object-contain rounded-sm" />}
         </div>
 
@@ -3691,7 +3830,7 @@ function ProductsManager({ products, onRefresh }) {
       </form>
 
       <div className="lg:col-span-3 min-w-0">
-        <SectionTitle icon={Package} title="TikTok Live Gifts" count={filtered.length} subtitle="Each product has its own icon, price, and operator video." />
+        <SectionTitle icon={Package} title="TikTok Live Gifts" count={filtered.length} subtitle="Each product has its own icon, price, and optional Gift Sneak Peek." />
         <SearchInput value={query} onChange={e => setQuery(e.target.value)} placeholder="Search products…" />
         {filtered.length === 0 ? (
           <EmptyState message={query ? 'No products match your search.' : 'No products yet. Add your first virtual gift.'} emoji="🎁" />
@@ -3711,7 +3850,7 @@ function ProductsManager({ products, onRefresh }) {
                     <p className="gold-text font-semibold mt-1">{formatDualProductPrice(product)}</p>
                     <p className="text-[10px] mt-1 line-clamp-2" style={{ color: 'var(--text-muted)' }}>{product.description || 'No description'}</p>
                     <div className="flex items-center gap-1.5 mt-2 text-[10px]" style={{ color: product.videoUrl ? 'var(--text-dim)' : 'var(--gold)' }}>
-                      <PlayCircle size={11} /> {product.videoUrl ? 'Template video ready' : 'Template video optional'}
+                      <PlayCircle size={11} /> {product.videoUrl ? 'Gift Sneak Peek ready' : 'Gift Sneak Peek optional'}
                     </div>
                   </div>
                 </div>

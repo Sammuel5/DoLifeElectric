@@ -32,6 +32,13 @@ export async function GET(req, { params }) {
     const donation = await Donation.findById(id)
     if (!donation) return NextResponse.json({ error: 'Not found' }, { status: 404 })
 
+    // Cash App is a manual provider. Never ask PayMongo (or any external
+    // sync path) to infer its status; only the Cash App review endpoint may
+    // transition it to completed or failed.
+    if (donation.provider === 'cashapp') {
+      return NextResponse.json({ status: donation.status, donation: summary(donation), manualReview: true })
+    }
+
     // Already in a terminal state that doesn't need re-checking
     if (donation.status === 'refunded') {
       return NextResponse.json({ status: 'refunded', donation: summary(donation) })

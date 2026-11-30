@@ -461,7 +461,7 @@ function HomeContent() {
                     fontSize: 'clamp(30px, 8vw, 46px)',
                   }}
                 >
-                  Redifining <span className="italic">The</span>
+                  Redefining <span className="italic">The</span>
                 </p>
                 <h1
                   className="font-display font-bold uppercase gold-text -mt-0.5"
@@ -539,7 +539,7 @@ function HomeContent() {
               <div className="leading-none self-start">
                 <p className="text-white leading-[0.95]"
                   style={{ fontFamily: '"Pinyon Script", "Great Vibes", cursive', textShadow: '0 4px 20px rgba(0,0,0,0.7)', fontSize: 'clamp(36px, 4.4vw, 60px)' }}>
-                  Redifining <span className="italic">The</span>
+                  Redefining <span className="italic">The</span>
                 </p>
                 <h1 className="font-display font-bold uppercase tracking-[0.04em] -mt-2 gold-text text-left"
                   style={{ fontSize: 'clamp(88px, 10.5vw, 160px)', lineHeight: 0.95, textShadow: '0 6px 24px rgba(0,0,0,0.6)' }}>

@@ -756,12 +756,9 @@ export function ReceiptOverlay({ receipt, loading, error, fallback, onClose, onR
       }}>
         {/* ---- Header band (black + gold brand) ---- */}
         <div style={{ background: '#0A0A0A', padding: '1.4rem 1.75rem 1.2rem', textAlign: 'center', position: 'relative' }}>
-          <img src="/bl/bl-logo.png" alt="Blacklist Studios"
-            style={{ height: 64, width: 'auto', margin: '0 auto 0.6rem', display: 'block' }}
+          <img src="/bl/bl-logo.png" alt="Blacklist Studio"
+            style={{ height: 76, width: 'auto', margin: '0 auto 0.6rem', display: 'block' }}
             onError={e => { e.currentTarget.style.display = 'none' }} />
-          <div style={{ fontFamily: 'var(--font-display), Oswald, sans-serif', color: '#C9A84C', fontSize: 20, fontWeight: 700, letterSpacing: '0.3em', textTransform: 'uppercase' }}>
-            Blacklist Studios
-          </div>
           <div style={{ color: '#fff', fontSize: 13, letterSpacing: '0.45em', textTransform: 'uppercase', marginTop: '0.35rem', fontWeight: 600 }}>
             Official Receipt
           </div>

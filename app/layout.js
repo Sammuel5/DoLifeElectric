@@ -76,8 +76,8 @@ export default function RootLayout({ children }) {
         <link rel="preconnect" href="https://res.cloudinary.com" crossOrigin="" />
         <link rel="dns-prefetch" href="https://res.cloudinary.com" />
 
-        {/* Preload the BL logo so it appears immediately in the hero. */}
-        <link rel="preload" as="image" href="/bl/bl-logo-sm.webp" fetchPriority="high" />
+        {/* Preload the supplied full Blacklist Studio logo for the hero. */}
+        <link rel="preload" as="image" href="/bl/bl-logo-hero.webp" fetchPriority="high" />
 
         {/*
           Preload the hero video POSTER image at high priority. The poster

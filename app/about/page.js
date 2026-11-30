@@ -10,7 +10,7 @@ const ASSET = {
   xbound: '/uploads/images/home/AboutPage/DLE_Web Asset_X-Bound.webp',
   anghel: '/uploads/images/home/AboutPage/DLE_Web Asset_Anghel.webp',
   section2Bg: '/uploads/images/home/AboutPage/DLE_Web_Section2_BG.webp',
-  logoSm: '/bl/bl-logo-hero.webp',
+  logoSm: '/bl/bl-logo-sm.webp',
 }
 
 function scrollToId(id) {

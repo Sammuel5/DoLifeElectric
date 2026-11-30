@@ -439,18 +439,12 @@ function HomeContent() {
               <img
                 src="/bl/bl-logo-hero.webp"
                 alt="Blacklist Studios"
-                className="w-[90px] sm:w-[110px] h-auto"
+                className="w-[150px] sm:w-[180px] h-auto"
                 style={{ filter: 'drop-shadow(0 8px 24px rgba(0,0,0,0.55))' }}
                 fetchPriority="high"
               />
-              {/* Wordmark */}
+              {/* Supporting tagline below the supplied logo artwork */}
               <div className="mt-1.5 mb-3 flex flex-col items-center">
-                <p
-                  className="font-display font-semibold text-white/90 text-center"
-                  style={{ fontSize: 'clamp(8px, 2.3vw, 11px)', letterSpacing: '0.3em', textShadow: '0 2px 10px rgba(0,0,0,0.6)' }}
-                >
-                  B L A C K L I S T   S T U D I O S
-                </p>
                 <p className="text-white/65 text-center mt-0.5"
                    style={{ fontSize: 'clamp(7px, 1.8vw, 9px)', letterSpacing: '0.2em', textShadow: '0 2px 10px rgba(0,0,0,0.6)' }}>
                   Live · Create · Dominate · Inspire
@@ -533,13 +527,9 @@ function HomeContent() {
           >
             <div className="flex flex-col items-start text-left max-w-2xl">
               <div className="flex flex-col items-center w-full">
-                <img src="/bl/bl-logo-hero.webp" alt="Blacklist Studios" className="w-[220px] h-auto"
+                <img src="/bl/bl-logo-hero.webp" alt="Blacklist Studio" className="w-[280px] h-auto"
                   style={{ filter: 'drop-shadow(0 8px 24px rgba(0,0,0,0.55))' }} />
                 <div className="mt-3 mb-10 flex flex-col items-center">
-                  <p className="font-display font-semibold text-white/90 text-sm text-center"
-                     style={{ letterSpacing: '0.45em', textShadow: '0 2px 10px rgba(0,0,0,0.6)' }}>
-                    B L A C K L I S T   S T U D I O S
-                  </p>
                   <p className="text-white/65 text-[11px] tracking-[0.3em] uppercase mt-1 text-center"
                      style={{ textShadow: '0 2px 10px rgba(0,0,0,0.6)' }}>
                     Live · Create · Dominate · Inspire

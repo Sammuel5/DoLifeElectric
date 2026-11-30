@@ -10,9 +10,9 @@ import { useTheme } from './ThemeProvider'
  * Nav layout:
  *
  * DESKTOP (lg+, 1024px+ — real laptops/desktops):
- *   [ HOME · ABOUT · FAQ · CONTACT ]     [LOGO]     [ ARTIST · MUSIC · SUPPORT · SIGN IN/ADMIN ]
+ *   [ HOME · ABOUT · ARTIST · SUPPORT ]     [LOGO]     [ MUSIC · FAQ · CONTACT · SIGN IN/ADMIN ]
  *   Black capsule smoothly slides to the active text link.
- *   The SIGN IN/ADMIN button is a rounded-[10px] black rectangle (far right).
+ *   The SIGN IN/ADMIN button is a rounded-[10px] black rectangle (far right), separate from the three right-side page links.
  *
  * MOBILE / TABLET (< lg, i.e. ≤1023px — includes phones in portrait AND landscape, iPads):
  *   [LOGO]                              [ MENU  ☰ ]   (black capsule, pill-shaped)
@@ -22,13 +22,13 @@ import { useTheme } from './ThemeProvider'
 const LEFT_LINKS  = [
   { label: 'HOME',    href: '/'        },
   { label: 'ABOUT',   href: '/about'   },
-  { label: 'FAQ',     href: '/faq'     },
-  { label: 'CONTACT', href: '/contact' },
+  { label: 'ARTIST',  href: '/artists' },
+  { label: 'SUPPORT', href: '/support' },
 ]
 const RIGHT_LINKS = [
-  { label: 'ARTIST',  href: '/artists' },
   { label: 'MUSIC',   href: '/music'   },
-  { label: 'SUPPORT', href: '/support' },
+  { label: 'FAQ',     href: '/faq'     },
+  { label: 'CONTACT', href: '/contact' },
 ]
 
 // Desktop kicks in at 1024px (lg) so phones + tablets (even landscape) stay on mobile nav.
@@ -71,7 +71,7 @@ export default function Navbar() {
   // ----- Theme toggle is now inside the account dropdown (desktop) and
   // inside the mobile drawer account block (mobile). No standalone icon
   // in the navbar (which clashed visually with the admin header and
-  // unbalanced the 4/4 symmetry).
+  // unbalanced the centered logo layout).
 
   // Sliding pill (desktop only)
   const [pillStyle, setPillStyle] = useState({ left: 0, width: 0, height: 0, top: 0, opacity: 0 })

@@ -20,7 +20,7 @@ const faqs = [
     category: 'Getting started',
     icon: HelpCircle,
     q: 'How do I support an artist or buy a gift?',
-    a: 'Open the Support page, choose a gift or virtual product, sign in with Google, and select your payment method. PayMongo and PayPal take you through secure checkout. Cash App shows an order code and payment instructions before you submit your screenshot.',
+    a: 'Open the Support page, choose a gift or virtual product, sign in with Google, and select your payment method. PayMongo takes you through secure checkout. Cash App shows an order code and payment instructions before you submit your screenshot.',
   },
   {
     category: 'Account',
@@ -32,13 +32,13 @@ const faqs = [
     category: 'Payments',
     icon: CreditCard,
     q: 'What payment methods are available?',
-    a: 'PayMongo supports available Philippine payment methods such as GCash, Maya, GrabPay, cards, QR Ph, online banking, and other methods shown at checkout. PayPal is also available when enabled. Cash App is handled as a manual screenshot-based payment option.',
+    a: 'PayMongo supports available Philippine payment methods such as GCash, Maya, GrabPay, cards, QR Ph, online banking, and other methods shown at checkout. Cash App is handled as a manual screenshot-based payment option.',
   },
   {
     category: 'Payments',
     icon: BadgeCheck,
     q: 'When is my payment considered received?',
-    a: 'PayMongo and PayPal payments are considered received only after the provider confirms the payment. A pending, failed, rejected, refunded, or merely attempted payment is not treated as received money.',
+    a: 'PayMongo payments are considered received only after the provider confirms the payment. A pending, failed, rejected, refunded, or merely attempted payment is not treated as received money.',
   },
   {
     category: 'Cash App',

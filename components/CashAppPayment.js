@@ -46,6 +46,7 @@ export default function CashAppPayment({
   const [submitting, setSubmitting] = useState(false)
   const [submittedMessage, setSubmittedMessage] = useState('')
   const [copied, setCopied] = useState(false)
+  const [showProofNotice, setShowProofNotice] = useState(false)
 
   const isSubmitted = order?.status === 'submitted'
   const isApproved = order?.status === 'approved'
@@ -147,10 +148,10 @@ export default function CashAppPayment({
       {!order ? (
         <>
           <p className="text-white/65 text-xs sm:text-sm mt-2 leading-relaxed max-w-md mx-auto">
-            Create your secure order code first. Then the QR/link panel will show the exact amount and instructions for Cash App.
+            Create your secure order code first. Then the QR/link panel will show the exact amount and instructions for Cash App. After you pay, you must submit a screenshot of the completed payment to finish the order and receive your official receipt.
           </p>
           {orderError && <p className="text-red-200 text-xs mt-3" role="alert">{orderError}</p>}
-          <button type="button" onClick={createOrder} disabled={creating} className="mt-4 inline-flex items-center justify-center gap-2 min-h-11 px-5 py-3 bg-[#00D64F] text-black font-bold uppercase tracking-wider text-xs hover:bg-[#19e866] transition-colors disabled:opacity-60">
+          <button type="button" onClick={() => setShowProofNotice(true)} disabled={creating} className="mt-4 inline-flex items-center justify-center gap-2 min-h-11 px-5 py-3 bg-[#00D64F] text-black font-bold uppercase tracking-wider text-xs hover:bg-[#19e866] transition-colors disabled:opacity-60">
             {creating ? 'Creating order…' : 'Create Cash App order'}
           </button>
         </>
@@ -215,6 +216,61 @@ export default function CashAppPayment({
             Cash App is an external payment option. Opening Cash App or creating the order does not send an email or complete the payment. Submit the screenshot when finished; that submission automatically completes the order and sends the official receipt email.
           </p>
         </>
+      )}
+
+      {showProofNotice && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto p-4" role="presentation">
+          <button
+            type="button"
+            aria-label="Close Cash App screenshot notice"
+            onClick={() => setShowProofNotice(false)}
+            className="absolute inset-0 bg-black/80 backdrop-blur-sm"
+          />
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="cash-app-proof-notice-title"
+            className="relative z-10 w-full max-w-md border border-[#00D64F]/50 bg-[#111] p-5 sm:p-6 text-left shadow-[0_20px_70px_rgba(0,0,0,0.7)]"
+          >
+            <div className="flex items-start gap-3">
+              <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center border border-[#00D64F]/45 bg-[#00D64F]/10 text-[#00D64F]">
+                <FileImage size={20} />
+              </span>
+              <div>
+                <p className="text-[#00D64F] text-[10px] uppercase tracking-[0.22em] font-semibold">Before you continue</p>
+                <h2 id="cash-app-proof-notice-title" className="mt-1 font-display text-xl sm:text-2xl uppercase leading-tight text-white">A screenshot is required</h2>
+              </div>
+            </div>
+
+            <p className="mt-5 text-white/75 text-sm leading-relaxed">
+              After you pay through Cash App, you must return here and upload a clear screenshot of the completed payment.
+            </p>
+            <div className="mt-4 border border-amber-300/30 bg-amber-300/[0.08] p-3">
+              <p className="text-amber-100 text-xs leading-relaxed">
+                Creating the order or opening Cash App does not complete your payment and does not send a receipt. Your order is completed and your official receipt is sent only after you submit the screenshot.
+              </p>
+            </div>
+
+            <div className="mt-6 flex flex-col-reverse sm:flex-row gap-3 sm:justify-end">
+              <button
+                type="button"
+                onClick={() => setShowProofNotice(false)}
+                className="inline-flex min-h-11 items-center justify-center border border-white/20 px-4 py-3 text-xs font-semibold uppercase tracking-wider text-white/75 transition-colors hover:border-white/40 hover:text-white"
+              >
+                Go back
+              </button>
+              <button
+                type="button"
+                onClick={() => { setShowProofNotice(false); createOrder() }}
+                disabled={creating}
+                className="inline-flex min-h-11 items-center justify-center gap-2 bg-[#00D64F] px-4 py-3 text-xs font-bold uppercase tracking-wider text-black transition-colors hover:bg-[#19e866] disabled:opacity-60"
+              >
+                <Upload size={15} />
+                {creating ? 'Creating order…' : 'I understand — continue'}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   )

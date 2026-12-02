@@ -59,6 +59,12 @@ const DonationSchema = new mongoose.Schema({
   orderEmailSending: { type: Boolean, default: false },
   receiptEmailSending: { type: Boolean, default: false },
   emailLastError: { type: String, default: '' },
+  // Owner/super-admin notification audit fields. These are separate from the
+  // buyer's order/receipt email fields so Cash App can alert the owner at
+  // order creation without emailing the buyer.
+  adminOrderNotificationSentAt: { type: Date, default: null },
+  adminOrderNotificationSending: { type: Boolean, default: false },
+  adminOrderNotificationLastError: { type: String, default: '' },
 }, { timestamps: true })
 
 // All money goes to DLE Entertainment's single company account via PayMongo.
@@ -90,6 +96,9 @@ if (ExistingDonation) {
     orderEmailSending: { type: Boolean, default: false },
     receiptEmailSending: { type: Boolean, default: false },
     emailLastError: { type: String, default: '' },
+    adminOrderNotificationSentAt: { type: Date, default: null },
+    adminOrderNotificationSending: { type: Boolean, default: false },
+    adminOrderNotificationLastError: { type: String, default: '' },
   })
   // In a hot-reloaded server the existing model can retain the old enum. Add
   // the new artist-support routes without discarding legacy values.

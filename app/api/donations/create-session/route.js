@@ -8,7 +8,7 @@ import Artist from '@/models/Artist'
 import Product from '@/models/Product'
 import { assignUniqueShortCode } from '@/lib/shortCode'
 import { getUsdToPhpRate, getProductPricePesos, getProductUsdCents, usdToPhp } from '@/lib/currency'
-import { sendDonationOrderEmail } from '@/lib/email'
+import { sendDonationAdminOrderNotification, sendDonationOrderEmail } from '@/lib/email'
 
 export const dynamic = 'force-dynamic'
 
@@ -254,6 +254,13 @@ export async function POST(req) {
     }
     donation.amount = amountCentavos
     await assignUniqueShortCode(donation) // generates + saves with unique shortCode
+
+    try {
+      await sendDonationAdminOrderNotification(donation)
+    } catch (emailError) {
+      // Owner alerts are best-effort and must never prevent checkout creation.
+      console.error('[paymongo admin order notification] error:', emailError.message)
+    }
 
     try {
       await sendDonationOrderEmail(donation)

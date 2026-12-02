@@ -6,7 +6,7 @@ import {
   Users, Music, BarChart3, Search, Trash2, Edit, X, Shield, UserPlus, UserMinus,
   Crown, Download, Activity, Play, DownloadCloud, Trash, ArrowLeft, Sparkles,
   TrendingUp, Eye, EyeOff, Home, LayoutDashboard, LineChart, Check, Clock,
-  Disc3, Tag, Plus, Terminal, MessageSquare, Send, Lock, Wifi,
+  Disc3, Tag, Plus, Terminal, MessageSquare, Send, Mail, Lock, Wifi,
   Megaphone, Calendar, CalendarClock, Video, Image as ImageIcon, Timer,
   Upload as UploadIcon, MousePointerClick, RefreshCw, Package, PlayCircle,
 } from 'lucide-react'
@@ -1801,6 +1801,70 @@ function DonationsView({ isSuperAdmin, canReviewCashApp = false, onRefresh }) {
   const [reviewingCashAppId, setReviewingCashAppId] = useState(null)
   const [reviewNote, setReviewNote] = useState('')
   const [fxRate, setFxRate] = useState(58)
+  const [notificationEmails, setNotificationEmails] = useState([])
+  const [newNotificationEmail, setNewNotificationEmail] = useState('')
+  const [notificationSettingsLoading, setNotificationSettingsLoading] = useState(false)
+  const [notificationSaving, setNotificationSaving] = useState(false)
+
+  const parseNotificationEmails = value => [...new Set(String(value || '').split(/[\s,;]+/).map(email => email.trim().toLowerCase()).filter(Boolean))]
+
+  useEffect(() => {
+    if (!isSuperAdmin) return
+    let cancelled = false
+    setNotificationSettingsLoading(true)
+    fetch('/api/donations/notification-settings', { cache: 'no-store' })
+      .then(res => res.json().then(data => ({ ok: res.ok, data })))
+      .then(({ ok, data }) => {
+        if (cancelled) return
+        if (ok) setNotificationEmails(Array.isArray(data.emails) ? data.emails : (data.email ? [data.email] : []))
+        else toast.error(data.error || 'Could not load notification settings')
+      })
+      .catch(error => {
+        if (!cancelled) toast.error(error.message || 'Could not load notification settings')
+      })
+      .finally(() => {
+        if (!cancelled) setNotificationSettingsLoading(false)
+      })
+    return () => { cancelled = true }
+  }, [isSuperAdmin])
+
+  const addNotificationEmail = () => {
+    const additions = parseNotificationEmails(newNotificationEmail)
+    if (!additions.length) return
+    setNotificationEmails(previous => [...new Set([...previous, ...additions])])
+    setNewNotificationEmail('')
+  }
+
+  const removeNotificationEmail = email => {
+    setNotificationEmails(previous => previous.filter(item => item !== email))
+  }
+
+  const saveNotificationEmails = async event => {
+    event.preventDefault()
+    const pending = parseNotificationEmails(newNotificationEmail)
+    const emailsToSave = [...new Set([...notificationEmails, ...pending])]
+    setNotificationEmails(emailsToSave)
+    setNewNotificationEmail('')
+    setNotificationSaving(true)
+    try {
+      const res = await fetch('/api/donations/notification-settings', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ emails: emailsToSave }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        toast.error(data.error || 'Could not save notification emails')
+        return
+      }
+      setNotificationEmails(Array.isArray(data.emails) ? data.emails : [])
+      toast.success(data.emails?.length ? `${data.emails.length} gift alert recipient${data.emails.length === 1 ? '' : 's'} saved` : 'Gift order alerts disabled')
+    } catch (error) {
+      toast.error(error.message || 'Could not save notification emails')
+    } finally {
+      setNotificationSaving(false)
+    }
+  }
 
   useEffect(() => {
     fetch('/api/currency', { cache: 'no-store' })
@@ -2094,6 +2158,73 @@ function DonationsView({ isSuperAdmin, canReviewCashApp = false, onRefresh }) {
         <Callout tone="info" icon={Eye}>
           You're viewing gifts as an admin. Only the owner can edit or delete gift records; authorized donation admins can view Cash App screenshots. Cash App submissions are automatically approved when the required screenshot is uploaded.
         </Callout>
+      )}
+
+      {isSuperAdmin && (
+        <section className="surface-card border border-gold/25 bg-gold/[0.04] p-4 sm:p-5 mb-5 sm:mb-6">
+          <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 text-gold">
+                <Mail size={16} />
+                <p className="text-[10px] uppercase tracking-[0.2em] font-bold">Owner gift-order alerts</p>
+              </div>
+              <h3 className="font-display text-lg sm:text-xl uppercase mt-1" style={{ color: 'var(--text)' }}>Notify these emails when an order is created</h3>
+              <p className="text-xs sm:text-sm leading-relaxed mt-1.5 max-w-2xl" style={{ color: 'var(--text-muted)' }}>
+                Add more than one recipient for new PayMongo and Cash App order alerts. Cash App buyers still receive no email at order creation; their official receipt is sent only after they submit the required screenshot.
+              </p>
+            </div>
+            <form onSubmit={saveNotificationEmails} className="flex w-full lg:w-[360px] flex-col gap-2">
+              <div className="flex flex-wrap gap-1.5 min-h-8">
+                {notificationEmails.map(email => (
+                  <span key={email} className="inline-flex max-w-full items-center gap-1.5 border border-gold/30 bg-gold/10 px-2 py-1 text-[10px] text-gold break-all">
+                    <span className="break-all">{email}</span>
+                    <button
+                      type="button"
+                      onClick={() => removeNotificationEmail(email)}
+                      disabled={notificationSettingsLoading || notificationSaving}
+                      className="flex-shrink-0 text-gold/60 hover:text-white disabled:opacity-40"
+                      aria-label={`Remove ${email}`}
+                    >
+                      <X size={12} />
+                    </button>
+                  </span>
+                ))}
+                {!notificationEmails.length && <span className="text-[10px]" style={{ color: 'var(--text-dim)' }}>No recipients configured</span>}
+              </div>
+              <div className="flex flex-col sm:flex-row gap-2">
+                <label htmlFor="gift-notification-email" className="sr-only">Add gift order notification email</label>
+                <input
+                  id="gift-notification-email"
+                  type="text"
+                  value={newNotificationEmail}
+                  onChange={event => setNewNotificationEmail(event.target.value)}
+                  onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); addNotificationEmail() } }}
+                  placeholder={notificationSettingsLoading ? 'Loading…' : 'Add another email'}
+                  disabled={notificationSettingsLoading || notificationSaving}
+                  className="form-input min-w-0 flex-1 text-sm"
+                />
+                <button
+                  type="button"
+                  onClick={addNotificationEmail}
+                  disabled={notificationSettingsLoading || notificationSaving || !newNotificationEmail.trim()}
+                  className="btn-dark whitespace-nowrap text-[11px] disabled:opacity-60"
+                >
+                  Add email
+                </button>
+              </div>
+              <button
+                type="submit"
+                disabled={notificationSettingsLoading || notificationSaving}
+                className="btn-gold w-full whitespace-nowrap text-[11px] disabled:opacity-60"
+              >
+                {notificationSaving ? 'Saving…' : 'Save alert recipients'}
+              </button>
+            </form>
+          </div>
+          <p className="text-[10px] mt-3" style={{ color: 'var(--text-dim)' }}>
+            Add addresses one at a time, or paste several separated by commas. Remove all recipients and save to turn alerts off. Only the owner or a super-admin can change this setting.
+          </p>
+        </section>
       )}
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3 md:gap-4 mb-5 sm:mb-6">

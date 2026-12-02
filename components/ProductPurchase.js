@@ -94,7 +94,13 @@ export default function ProductPurchase({ product, onBack }) {
       </div>
 
       <div className="mb-5">
-        <label htmlFor="support-recipient" className="text-xs uppercase tracking-widest text-white/60 mb-2 block">Who is this gift for? <span className="text-gold">*</span></label>
+        <label
+          htmlFor="support-recipient"
+          className="mb-2 block text-xs font-extrabold uppercase tracking-widest"
+          style={{ color: '#FFFF00', textShadow: '0 0 10px rgba(255,255,0,0.28)' }}
+        >
+          Who is this gift for? <span style={{ color: '#FFD700' }}>*</span>
+        </label>
         <p className="text-white/45 text-[11px] leading-relaxed mb-2">Choose the artist or group who will receive this support. This name will be recorded in Admin → Gifts.</p>
         <select
           id="support-recipient"
@@ -102,11 +108,24 @@ export default function ProductPurchase({ product, onBack }) {
           onChange={event => setArtistId(event.target.value)}
           disabled={artistsLoading || loading}
           required
-          className="form-input w-full !bg-black/35 !border-white/15 focus:!border-gold uppercase tracking-wider text-xs"
+          className="form-input w-full uppercase tracking-wider text-xs transition-shadow focus:shadow-[0_0_0_3px_rgba(255,215,0,0.22),0_0_20px_rgba(255,255,0,0.18)]"
+          style={{
+            backgroundColor: '#FFFF00',
+            color: '#000000',
+            border: '2px solid #FFD700',
+            fontWeight: 'bold',
+            boxShadow: '0 0 0 3px rgba(255,215,0,0.18), 0 0 20px rgba(255,255,0,0.16)',
+          }}
         >
-          <option value="">{artistsLoading ? 'Loading artists…' : 'Select an artist or group'}</option>
+          <option value="" style={{ backgroundColor: '#161616', color: '#FFFFFF', fontWeight: '600' }}>
+            {artistsLoading ? 'Loading artists…' : 'Select an artist or group'}
+          </option>
           {artists.map(artist => (
-            <option key={artist._id} value={artist._id}>
+            <option
+              key={artist._id}
+              value={artist._id}
+              style={{ backgroundColor: '#161616', color: '#FFFFFF', fontWeight: '600' }}
+            >
               {artist.name}{artist.isGroup ? ' · Group' : ''}
             </option>
           ))}

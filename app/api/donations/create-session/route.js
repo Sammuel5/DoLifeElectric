@@ -5,6 +5,10 @@ import dbConnect from '@/lib/dbConnect'
 import { createPayMongoLink, GIFT_TYPES, pesosToCentavos, isPayMongoConfigured } from '@/lib/paymongo'
 import Donation from '@/models/Donation'
 import Artist from '@/models/Artist'
+import Product from '@/models/Product'
+import { assignUniqueShortCode } from '@/lib/shortCode'
+import { getUsdToPhpRate, getProductPricePesos, getProductUsdCents, usdToPhp } from '@/lib/currency'
+import { sendDonationOrderEmail } from '@/lib/email'
 
 export const dynamic = 'force-dynamic'
 
@@ -37,18 +41,58 @@ export async function POST(req) {
 
     const body = await req.json().catch(() => ({}))
     const {
-      artistId, giftType, amountPesos, message = '', paymentMethod = 'card',
+      artistId, productId, giftType: requestedGiftType, amountPesos, amountUsd, message = '', paymentMethod = 'card',
     } = body
 
-    // 2. Validation
-    if (!giftType || !GIFT_TYPES[giftType]) {
+    // 2. A product purchase always uses the server-side catalog price. The
+    // browser may never choose or modify a product's amount.
+    let product = null
+    let fx = null
+    let productUsdCents = 0
+    if (productId) {
+      const mongoose = await import('mongoose')
+      if (!mongoose.default.Types.ObjectId.isValid(productId)) {
+        return NextResponse.json({ error: 'Invalid product.' }, { status: 400 })
+      }
+      product = await Product.findOne({ _id: productId, active: true })
+      if (!product) return NextResponse.json({ error: 'This product is no longer available.' }, { status: 404 })
+      fx = await getUsdToPhpRate()
+      productUsdCents = getProductUsdCents(product, fx.rate)
+    }
+
+    let giftType = product ? 'gift' : requestedGiftType
+    const giftInfo = GIFT_TYPES[giftType]
+    let amount = product ? getProductPricePesos(product, fx.rate) : null
+    let giftAmountUsd = null
+    const usesUsdGift = !product && giftInfo?.currency === 'usd'
+
+    if (!product && !giftInfo) {
       return NextResponse.json({ error: 'Invalid gift type.' }, { status: 400 })
     }
-    // Ensure amount is a finite number (reject strings, NaN, objects, etc.)
-    if (typeof amountPesos !== 'number' || !Number.isFinite(amountPesos)) {
-      return NextResponse.json({ error: 'Invalid amount.' }, { status: 400 })
+
+    if (!product && usesUsdGift) {
+      if (typeof amountUsd !== 'number' || !Number.isFinite(amountUsd)) {
+        return NextResponse.json({ error: 'Invalid USD amount.' }, { status: 400 })
+      }
+      giftAmountUsd = Math.round(amountUsd * 100) / 100
+      const minimumUsd = Number(giftInfo.minimumUsd || 1)
+      if (giftAmountUsd < minimumUsd) {
+        return NextResponse.json({
+          error: `${giftInfo.label} requires a minimum contribution of $${minimumUsd.toFixed(2)}.`,
+        }, { status: 400 })
+      }
+      // Artist-support USD values are converted server-side using the live
+      // rate, then PayMongo receives only the PHP centavo amount.
+      fx = await getUsdToPhpRate()
+      amount = Math.round(usdToPhp(giftAmountUsd, fx.rate) * 100) / 100
+    } else if (!product) {
+      // Legacy PHP gift records remain accepted for backward compatibility.
+      if (typeof amountPesos !== 'number' || !Number.isFinite(amountPesos)) {
+        return NextResponse.json({ error: 'Invalid amount.' }, { status: 400 })
+      }
+      amount = Math.round(amountPesos * 100) / 100
     }
-    const amount = Math.round(amountPesos * 100) / 100 // round to 2 decimals
+
     if (amount < 1) {
       return NextResponse.json({ error: 'Minimum gift amount is ₱1.00' }, { status: 400 })
     }
@@ -58,14 +102,16 @@ export async function POST(req) {
     // Sanitize message — strip HTML tags and enforce length
     const cleanMessage = String(message || '').replace(/<[^>]*>/g, '').slice(0, 500)
 
-    // 3. Look up artist
-    let artistName = 'DLE Entertainment (General)'
+    // 3. Resolve the recipient artist/group for both artist-page support and
+    // Support marketplace gifts. Product gifts must name an active recipient
+    // so Admin → Gifts can show exactly who the support is for.
+    let artistName = product ? 'Blacklist Studios' : 'Blacklist Studios (General)'
     let artistObjId = null
     if (artistId) {
       try {
         const mongoose = await import('mongoose')
         if (mongoose.default.Types.ObjectId.isValid(artistId)) {
-          const artist = await Artist.findById(artistId)
+          const artist = await Artist.findOne({ _id: artistId, active: true })
           if (artist) {
             artistName = artist.name
             artistObjId = artist._id
@@ -73,12 +119,15 @@ export async function POST(req) {
         }
       } catch (_) {}
     }
-
-    const giftInfo = GIFT_TYPES[giftType]
+    if (product && !artistObjId) {
+      return NextResponse.json({ error: 'Choose an active artist or group this gift is for.' }, { status: 400 })
+    }
 
     // 4. Build description shown on PayMongo checkout page (strip any control chars)
     const shortMsg = cleanMessage.slice(0, 80)
-    const description = `${giftInfo.emoji} ${giftInfo.label} for ${artistName}${shortMsg ? ` — "${shortMsg}"` : ''}`
+    const description = product
+      ? `🎁 ${product.name}${shortMsg ? ` — "${shortMsg}"` : ''}`
+      : `${giftInfo.emoji} ${giftInfo.label} for ${artistName}${shortMsg ? ` — "${shortMsg}"` : ''}`
 
     // 5. Create PENDING donation record first (reference_number for PayMongo link)
     const donation = await Donation.create({
@@ -87,6 +136,16 @@ export async function POST(req) {
       userName: session.user.name || '',
       artistId: artistObjId,
       artistName,
+      productId: product?._id || null,
+      productName: product?.name || '',
+      productImageUrl: product?.imageUrl || '',
+      productVideoUrl: product?.videoUrl || '',
+      productPriceUsdCents: product ? productUsdCents : 0,
+      amountUsdCents: giftAmountUsd != null ? Math.round(giftAmountUsd * 100) : 0,
+      // Products and the new USD artist-support routes both keep the FX
+      // snapshot used to derive the PHP charge. Legacy PHP gifts stay null.
+      exchangeRate: (product || usesUsdGift) ? fx.rate : null,
+      quantity: 1,
       giftType,
       amount: 0, // will be set when PayMongo confirms (we store in centavos)
       currency: 'php',
@@ -97,12 +156,71 @@ export async function POST(req) {
     })
 
     // 6. Build success/cancel URLs
-    const origin = process.env.NEXTAUTH_URL ||
-      (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : null) ||
-      `${req.headers.get('x-forwarded-proto') || 'http'}://${req.headers.get('host')}`
+    //
+    // PRIORITY for picking the site origin:
+    //   1. NEXT_PUBLIC_SITE_URL  (canonical production URL — safest)
+    //   2. SITE_URL              (server-only version of the above)
+    //   3. VERCEL_PRODUCTION_URL (auto-provided by Vercel for production deployments)
+    //   4. VERCEL_URL            (auto-provided by Vercel; only used in production)
+    //   5. Request headers       (x-forwarded-proto + host — reliable on Vercel)
+    //   6. NEXTAUTH_URL          (fallback — but IGNORED in production if it points
+    //                             to localhost, because PayMongo won't redirect to
+    //                             localhost from a live checkout page)
+    //   7. Hardcoded safety net: https://dle-entertainment.com
+    //
+    // If we end up with a localhost/127.0.0.1 URL in production, PayMongo silently
+    // discards the redirect and shows the static "Payment Received" page with no
+    // back button — which is exactly the bug you're seeing.
+    const reqProto = req.headers.get('x-forwarded-proto') || 'https'
+    const reqHost = req.headers.get('host') || ''
+    const isProdEnv = process.env.NODE_ENV === 'production' || process.env.VERCEL_ENV === 'production'
 
-    const successUrl = `${origin}/artists?gift=success&donation=${donation._id}&artist=${encodeURIComponent(artistName)}&artistId=${artistObjId || ''}#gifted`
-    const cancelUrl = `${origin}/artists?gift=cancelled&artistId=${artistObjId || ''}#gifted`
+    const CANDIDATES = [
+      process.env.NEXT_PUBLIC_SITE_URL,
+      process.env.SITE_URL,
+      process.env.VERCEL_PRODUCTION_URL && `https://${process.env.VERCEL_PRODUCTION_URL}`,
+      process.env.VERCEL_URL && process.env.VERCEL_ENV === 'production' && `https://${process.env.VERCEL_URL}`,
+      reqHost && !reqHost.includes('localhost') && !reqHost.includes('127.0.0.1')
+        ? `${reqProto}://${reqHost}`
+        : null,
+      !isProdEnv ? process.env.NEXTAUTH_URL : null,
+      'https://dle-entertainment.com',
+    ].filter(Boolean)
+
+    // Pick the first candidate that looks like a valid HTTPS URL (and isn't localhost in prod)
+    let origin = CANDIDATES.find(c => {
+      if (!c || typeof c !== 'string') return false
+      if (!c.startsWith('http')) return false
+      try {
+        const u = new URL(c)
+        if (isProdEnv && (u.hostname === 'localhost' || u.hostname === '127.0.0.1')) return false
+        return true
+      } catch { return false }
+    }) || 'https://dle-entertainment.com'
+
+    // Ensure origin doesn't have trailing slash
+    const cleanOrigin = origin.replace(/\/+$/, '')
+
+    // Success lands on the homepage with a thank-you popup. We include artistId,
+    // artistName, giftType and the PHP charge amount so the ThankYouModal can pick
+    // the right tier and mode (group video vs solo text-card vs high/mid/low videos)
+    // without an extra round-trip.
+    const productQuery = product
+      ? `&productId=${product._id}&product=${encodeURIComponent(product.name)}`
+      : ''
+    const successUrl = `${cleanOrigin}/?gift=success&ref=${donation._id}&artist=${encodeURIComponent(artistName)}&artistId=${artistObjId || ''}&giftType=${giftType}&amount=${amount}${productQuery}`
+    const cancelUrl = `${cleanOrigin}/?gift=cancelled&ref=${donation._id}`
+
+    console.log('[create-session] PayMongo redirect URLs:', {
+      isProdEnv,
+      host: reqHost,
+      chosenOrigin: cleanOrigin,
+      successUrl,
+      NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL || '(unset)',
+      NEXTAUTH_URL: process.env.NEXTAUTH_URL || '(unset)',
+      VERCEL_URL: process.env.VERCEL_URL || '(unset)',
+      VERCEL_ENV: process.env.VERCEL_ENV || '(unset)',
+    })
 
     const amountCentavos = pesosToCentavos(amount)
 
@@ -129,13 +247,30 @@ export async function POST(req) {
       checkout_url: link.checkout_url,
       reference_number: link.reference_number,
       amount_requested_pesos: amount,
+      amount_requested_usd: giftAmountUsd,
+      product_id: product?._id?.toString?.() || '',
+      product_name: product?.name || '',
+      product_price_usd_cents: productUsdCents,
+      exchange_rate_usd_php: (product || usesUsdGift) ? fx.rate : null,
     }
     donation.amount = amountCentavos
-    await donation.save()
+    await assignUniqueShortCode(donation) // generates + saves with unique shortCode
+
+    try {
+      await sendDonationOrderEmail(donation)
+    } catch (emailError) {
+      console.error('[paymongo order email] error:', emailError.message)
+    }
 
     return NextResponse.json({
       url: link.checkout_url,
       donationId: donation._id,
+      shortCode: donation.shortCode,
+      productId: product?._id || null,
+      productName: product?.name || '',
+      priceUsd: product ? productUsdCents / 100 : giftAmountUsd,
+      exchangeRate: (product || usesUsdGift) ? fx.rate : null,
+      amountPhp: amount,
       provider: 'paymongo',
     })
   } catch (e) {

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { requireSuperAdmin } from '@/lib/auth'
 import mongoose from 'mongoose'
+import { sendDonationReceiptEmail } from '@/lib/email'
 
 export const dynamic = 'force-dynamic'
 
@@ -33,6 +34,10 @@ export async function PUT(req, { params }) {
 
     const update = {}
     if (body.status !== undefined) {
+      const target = await Donation.findById(id).select('provider cashAppReviewStatus').lean()
+      if (target?.provider === 'cashapp') {
+        return NextResponse.json({ error: 'Cash App payments must be approved or rejected through the Cash App review action.' }, { status: 400 })
+      }
       if (!VALID_STATUSES.includes(body.status)) {
         return NextResponse.json({ error: `Invalid status "${body.status}". Must be one of: ${VALID_STATUSES.join(', ')}` }, { status: 400 })
       }
@@ -51,6 +56,13 @@ export async function PUT(req, { params }) {
       return NextResponse.json({ error: 'Donation not found' }, { status: 404 })
     }
     console.log(`[donations/:id PUT] OK id=${id} -> status=${updated.status}`)
+    if (updated.status === 'completed') {
+      try {
+        await sendDonationReceiptEmail(updated)
+      } catch (emailError) {
+        console.error('[donations/:id receipt email] error:', emailError.message)
+      }
+    }
     return NextResponse.json(updated)
   } catch (e) {
     console.error('[donations/:id PUT] ERROR:', e)

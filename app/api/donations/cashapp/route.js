@@ -91,9 +91,8 @@ export async function POST(req) {
       return NextResponse.json({ error: 'Maximum payment amount is ₱100,000.' }, { status: 400 })
     }
 
-    // Resolve the recipient artist/group for both artist-page support and
-    // Support marketplace gifts. Product gifts must name an active recipient
-    // so Admin → Gifts can show exactly who the support is for.
+    // Resolve the recipient artist/group for every support gift so
+    // Admin → Gifts can show exactly who the support is for.
     let artistName = product ? 'Blacklist Studios' : 'Blacklist Studios (General)'
     let artistObjectId = null
     if (artistId && mongoose.Types.ObjectId.isValid(artistId)) {
@@ -103,7 +102,7 @@ export async function POST(req) {
         artistObjectId = artist._id
       }
     }
-    if (product && !artistObjectId) {
+    if (!artistObjectId) {
       return NextResponse.json({ error: 'Choose an active artist or group this gift is for.' }, { status: 400 })
     }
 

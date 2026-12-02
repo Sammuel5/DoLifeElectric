@@ -62,7 +62,7 @@ export default function CashAppPayment({
       signIn('google', { callbackUrl: window.location.href })
       return
     }
-    if (context === 'product' && !artistId) {
+    if (!artistId) {
       toast.error('Choose the artist or group this gift is for first.')
       return
     }
@@ -154,13 +154,13 @@ export default function CashAppPayment({
           <p className="text-white/65 text-xs sm:text-sm mt-2 leading-relaxed max-w-md mx-auto">
             Create your secure order code first. Then the QR/link panel will show the exact amount and instructions for Cash App. After you pay, you must submit a screenshot of the completed payment to finish the order and receive your official receipt.
           </p>
-          {context === 'product' && !artistId && (
+          {!artistId && (
             <p className="text-amber-200 text-xs mt-3 border border-amber-300/30 bg-amber-300/[0.08] p-2" role="status">
               Choose the artist or group this gift is for before creating the Cash App order.
             </p>
           )}
           {orderError && <p className="text-red-200 text-xs mt-3" role="alert">{orderError}</p>}
-          <button type="button" onClick={() => setShowProofNotice(true)} disabled={creating || (context === 'product' && !artistId)} className="mt-4 inline-flex items-center justify-center gap-2 min-h-11 px-5 py-3 bg-[#00D64F] text-black font-bold uppercase tracking-wider text-xs hover:bg-[#19e866] transition-colors disabled:opacity-60">
+          <button type="button" onClick={() => setShowProofNotice(true)} disabled={creating || !artistId} className="mt-4 inline-flex items-center justify-center gap-2 min-h-11 px-5 py-3 bg-[#00D64F] text-black font-bold uppercase tracking-wider text-xs hover:bg-[#19e866] transition-colors disabled:opacity-60">
             {creating ? 'Creating order…' : 'Create Cash App order'}
           </button>
         </>
@@ -211,7 +211,7 @@ export default function CashAppPayment({
                   <span className="mt-1 flex items-center gap-2 border border-white/15 bg-black/20 px-3 py-2.5 text-xs text-white/60 cursor-pointer hover:border-[#00D64F]/50">
                     <FileImage size={15} className="text-[#00D64F] flex-shrink-0" />
                     <span className="truncate">{proofFile?.name || 'Choose JPG, PNG, or WebP screenshot'}</span>
-                    <input type="file" accept="image/jpeg,image/png,image/webp" onChange={e => setProofFile(e.target.files?.[0] || null)} className="sr-only" disabled={submitting} required={!isSubmitted && !isRejected} />
+                    <input type="file" accept="image/jpeg,image/png,image/webp" onChange={e => setProofFile(e.target.files?.[0] || null)} className="sr-only" disabled={submitting} required />
                   </span>
                 </label>
                 <button type="submit" disabled={submitting} className="w-full inline-flex items-center justify-center gap-2 min-h-11 px-4 py-3 bg-white text-black font-bold uppercase tracking-wider text-xs hover:bg-white/85 transition-colors disabled:opacity-60">

@@ -152,14 +152,18 @@ export default function GiftDonation({ artist = null, onBack, onClose }) {
 
   const handleCheckout = async () => {
     if (!requireLogin()) return
+    if (!artist?._id) {
+      toast.error('Choose the artist or group this gift is for first.')
+      return
+    }
     setLoading(true)
     try {
       const res = await fetch('/api/donations/create-session', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          // Optional on the standalone Support page; when omitted, funds are
-          // recorded as general Blacklist Studios support.
+          // The selected artist/group is required so Admin → Gifts records
+          // exactly who will receive the support.
           artistId: artist?._id || null,
           giftType: giftType.id,
           // New artist-support routes use USD as the source amount. The server
@@ -466,7 +470,7 @@ export default function GiftDonation({ artist = null, onBack, onClose }) {
           </div>
 
           {provider === 'paymongo' ? (
-            <button onClick={handleCheckout} disabled={loading}
+            <button onClick={handleCheckout} disabled={loading || !artist?._id}
               className="btn-gold w-full flex items-center justify-center gap-2 py-3.5 sm:py-4 disabled:opacity-60 text-base sm:text-lg">
               {loading ? 'Redirecting...' : (<><Lock size={18} /> Pay {formattedAmount()} Securely</>)}
             </button>

@@ -150,6 +150,33 @@ export default function AdminPage() {
         .admin-mobile table { border-collapse: separate; border-spacing: 0; }
         .admin-mobile td, .admin-mobile th { word-break: normal; }
         .admin-mobile input[type="file"] { max-width: 100%; }
+        .admin-gifts-table {
+          font-family: 'Inter', system-ui, sans-serif;
+          font-size: 0.78rem;
+        }
+        .admin-gifts-table th {
+          background: rgba(255,255,255,0.025);
+          font-size: 0.61rem;
+          letter-spacing: 0.14em;
+          font-weight: 700;
+          white-space: nowrap;
+        }
+        .admin-gifts-table th,
+        .admin-gifts-table td {
+          padding: 10px 12px !important;
+          vertical-align: top;
+        }
+        .admin-gifts-table tbody tr {
+          transition: background-color 0.18s ease;
+        }
+        .admin-gifts-table tbody tr:hover {
+          background: var(--gold-dim) !important;
+        }
+        .admin-gifts-table .gift-message {
+          line-height: 1.45;
+          white-space: normal;
+          overflow-wrap: anywhere;
+        }
         @media (max-width: 639px) {
           .admin-mobile table th,
           .admin-mobile table td { padding: 8px 6px !important; }
@@ -2136,10 +2163,10 @@ function DonationsView({ isSuperAdmin, canReviewCashApp = false, onRefresh }) {
       {/* Gifts table (IIFE wraps the colCount constant so colSpan stays in sync) */}
       {(() => {
         const showActions = isSuperAdmin || canReviewCashApp
-        const colCount = 7 + (isSuperAdmin ? 1 : 0) + (showActions ? 1 : 0) // base cols + optional selection/actions
+        const colCount = 8 + (isSuperAdmin ? 1 : 0) + (showActions ? 1 : 0) // base cols + full message column + optional selection/actions
         return (
         <div className="surface-card overflow-x-auto no-scrollbar -mx-3 sm:mx-0 w-[calc(100%+1.5rem)] sm:w-full rounded-sm" style={{WebkitOverflowScrolling:"touch"}}>
-        <table className="w-full text-sm" style={{minWidth:"720px"}}>
+        <table className="w-full text-sm admin-gifts-table" style={{ minWidth: '900px' }}>
           <thead>
             <tr style={{ borderBottom: '1px solid var(--border)' }}>
               {isSuperAdmin && (
@@ -2150,6 +2177,7 @@ function DonationsView({ isSuperAdmin, canReviewCashApp = false, onRefresh }) {
               <th className="p-3 sm:p-4 text-[10px] uppercase tracking-widest text-left font-semibold" style={{ color: 'var(--text-dim)' }}>Date</th>
               <th className="p-3 sm:p-4 text-[10px] uppercase tracking-widest text-left font-semibold" style={{ color: 'var(--text-dim)' }}>Order Code</th>
               <th className="p-3 sm:p-4 text-[10px] uppercase tracking-widest text-left font-semibold" style={{ color: 'var(--text-dim)' }}>Fan</th>
+              <th className="p-3 sm:p-4 text-[10px] uppercase tracking-widest text-left font-semibold" style={{ color: 'var(--text-dim)' }}>Full Message</th>
               <th className="p-3 sm:p-4 text-[10px] uppercase tracking-widest text-left font-semibold" style={{ color: 'var(--text-dim)' }}>Recipient / Artist</th>
               <th className="p-3 sm:p-4 text-[10px] uppercase tracking-widest text-left font-semibold" style={{ color: 'var(--text-dim)' }}>Gift</th>
               <th className="p-3 sm:p-4 text-[10px] uppercase tracking-widest text-left font-semibold" style={{ color: 'var(--text-dim)' }}>Amount</th>
@@ -2183,17 +2211,25 @@ function DonationsView({ isSuperAdmin, canReviewCashApp = false, onRefresh }) {
                       <span className="text-[10px]" style={{ color: 'var(--text-dim)' }}>—</span>
                     )}
                   </td>
-                  <td className="p-3 sm:p-4 truncate" style={{ maxWidth: 180 }}>
+                  <td className="p-3 sm:p-4 align-top" style={{ maxWidth: 180, color: 'var(--text-muted)', whiteSpace: 'normal', overflowWrap: 'anywhere' }}>
                     <span className="text-sm font-medium" style={{ color: 'var(--text)' }}>{d.userName}</span>
-                    <br /><span className="text-[10px] sm:text-xs" style={{ color: 'var(--text-dim)' }}>{d.userEmail}</span>
-                    {d.message && <div className="italic text-[10px] mt-1 truncate" style={{ color: 'var(--text-dim)', maxWidth: 180 }} title={d.message}>"{d.message}"</div>}
+                    <br /><span className="text-[10px] sm:text-xs" style={{ color: 'var(--text-dim)', overflowWrap: 'anywhere' }}>{d.userEmail}</span>
                     {d.provider === 'cashapp' && (
                       <div className="mt-2 space-y-0.5 text-[10px]" style={{ color: 'var(--text-muted)' }}>
                         <div><span style={{ color: '#00D64F' }}>Submitted:</span> {d.cashAppSubmittedAt ? new Date(d.cashAppSubmittedAt).toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short' }) : 'Not submitted'}</div>
                       </div>
                     )}
                   </td>
-                  <td className="p-3 sm:p-4 text-xs sm:text-sm" style={{ color: 'var(--text-muted)' }}>{d.artistName || 'General support'}</td>
+                  <td className="p-3 sm:p-4 align-top" style={{ maxWidth: 260, minWidth: 190, color: 'var(--text-muted)', whiteSpace: 'normal', overflowWrap: 'anywhere' }}>
+                    {d.message ? (
+                      <div className="gift-message border-l-2 border-gold/50 pl-2.5 text-[11px] sm:text-xs" style={{ color: 'var(--text)' }}>
+                        “{d.message}”
+                      </div>
+                    ) : (
+                      <span className="text-xs" style={{ color: 'var(--text-dim)' }}>No message</span>
+                    )}
+                  </td>
+                  <td className="p-3 sm:p-4 align-top text-xs sm:text-sm" style={{ color: 'var(--text-muted)', whiteSpace: 'normal', overflowWrap: 'anywhere' }}>{d.artistName || 'General support'}</td>
                   <td className="p-3 sm:p-4">
                     {d.productName ? (
                       <>

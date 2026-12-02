@@ -2150,7 +2150,7 @@ function DonationsView({ isSuperAdmin, canReviewCashApp = false, onRefresh }) {
               <th className="p-3 sm:p-4 text-[10px] uppercase tracking-widest text-left font-semibold" style={{ color: 'var(--text-dim)' }}>Date</th>
               <th className="p-3 sm:p-4 text-[10px] uppercase tracking-widest text-left font-semibold" style={{ color: 'var(--text-dim)' }}>Order Code</th>
               <th className="p-3 sm:p-4 text-[10px] uppercase tracking-widest text-left font-semibold" style={{ color: 'var(--text-dim)' }}>Fan</th>
-              <th className="p-3 sm:p-4 text-[10px] uppercase tracking-widest text-left font-semibold" style={{ color: 'var(--text-dim)' }}>Artist</th>
+              <th className="p-3 sm:p-4 text-[10px] uppercase tracking-widest text-left font-semibold" style={{ color: 'var(--text-dim)' }}>Recipient / Artist</th>
               <th className="p-3 sm:p-4 text-[10px] uppercase tracking-widest text-left font-semibold" style={{ color: 'var(--text-dim)' }}>Gift</th>
               <th className="p-3 sm:p-4 text-[10px] uppercase tracking-widest text-left font-semibold" style={{ color: 'var(--text-dim)' }}>Amount</th>
               <th className="p-3 sm:p-4 text-[10px] uppercase tracking-widest text-left font-semibold" style={{ color: 'var(--text-dim)' }}>Status</th>
@@ -2193,7 +2193,7 @@ function DonationsView({ isSuperAdmin, canReviewCashApp = false, onRefresh }) {
                       </div>
                     )}
                   </td>
-                  <td className="p-3 sm:p-4 text-xs sm:text-sm" style={{ color: 'var(--text-muted)' }}>{d.artistName || 'General'}</td>
+                  <td className="p-3 sm:p-4 text-xs sm:text-sm" style={{ color: 'var(--text-muted)' }}>{d.artistName || 'General support'}</td>
                   <td className="p-3 sm:p-4">
                     {d.productName ? (
                       <>

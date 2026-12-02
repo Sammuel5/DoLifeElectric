@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { ArrowLeft, Heart, Lock, Shield } from 'lucide-react'
 import { useSession, signIn } from 'next-auth/react'
 import toast from 'react-hot-toast'
@@ -11,11 +11,30 @@ export default function ProductPurchase({ product, onBack }) {
   const [message, setMessage] = useState('')
   const [provider, setProvider] = useState('paymongo') // paymongo | cashapp
   const [loading, setLoading] = useState(false)
+  const [artists, setArtists] = useState([])
+  const [artistsLoading, setArtistsLoading] = useState(true)
+  const [artistId, setArtistId] = useState('')
   const amountPesos = useMemo(() => Number(product?.pricePesos || (Number(product?.priceCentavos || 0) / 100)), [product])
   const amountUsd = useMemo(() => Number(product?.priceUsd || 0), [product])
   const formattedUSD = `$${amountUsd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
   const formattedPHP = `₱${amountPesos.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
   const formattedAmount = `${formattedUSD} · ${formattedPHP}`
+
+  useEffect(() => {
+    let cancelled = false
+    fetch('/api/artists', { cache: 'force-cache' })
+      .then(res => res.json())
+      .then(data => {
+        if (!cancelled) setArtists(Array.isArray(data) ? data : [])
+      })
+      .catch(() => {
+        if (!cancelled) setArtists([])
+      })
+      .finally(() => {
+        if (!cancelled) setArtistsLoading(false)
+      })
+    return () => { cancelled = true }
+  }, [])
 
   if (!product) return null
 
@@ -30,12 +49,16 @@ export default function ProductPurchase({ product, onBack }) {
 
   const handleCheckout = async () => {
     if (!requireLogin()) return
+    if (!artistId) {
+      toast.error('Choose the artist or group this gift is for first.')
+      return
+    }
     setLoading(true)
     try {
       const res = await fetch('/api/donations/create-session', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ productId: product._id, message, paymentMethod: 'card' }),
+        body: JSON.stringify({ productId: product._id, artistId, message, paymentMethod: 'card' }),
       })
       const data = await res.json()
       if (!res.ok || data.error) {
@@ -68,6 +91,29 @@ export default function ProductPurchase({ product, onBack }) {
           <p className="font-display text-lg gold-text mt-1">{formattedAmount}</p>
           {product.fxRate && <p className="text-white/35 text-[10px] mt-0.5">Live rate: $1 ≈ ₱{Number(product.fxRate).toFixed(2)}</p>}
         </div>
+      </div>
+
+      <div className="mb-5">
+        <label htmlFor="support-recipient" className="text-xs uppercase tracking-widest text-white/60 mb-2 block">Who is this gift for? <span className="text-gold">*</span></label>
+        <p className="text-white/45 text-[11px] leading-relaxed mb-2">Choose the artist or group who will receive this support. This name will be recorded in Admin → Gifts.</p>
+        <select
+          id="support-recipient"
+          value={artistId}
+          onChange={event => setArtistId(event.target.value)}
+          disabled={artistsLoading || loading}
+          required
+          className="form-input w-full !bg-black/35 !border-white/15 focus:!border-gold uppercase tracking-wider text-xs"
+        >
+          <option value="">{artistsLoading ? 'Loading artists…' : 'Select an artist or group'}</option>
+          {artists.map(artist => (
+            <option key={artist._id} value={artist._id}>
+              {artist.name}{artist.isGroup ? ' · Group' : ''}
+            </option>
+          ))}
+        </select>
+        {!artistsLoading && artists.length === 0 && (
+          <p className="text-red-200 text-[11px] mt-2">No active artists are available right now. Please try again later.</p>
+        )}
       </div>
 
       {!session && (
@@ -116,7 +162,7 @@ export default function ProductPurchase({ product, onBack }) {
       </div>
 
       {provider === 'paymongo' ? (
-        <button type="button" onClick={handleCheckout} disabled={loading || !session} className="btn-gold w-full flex items-center justify-center gap-2 py-3.5 disabled:opacity-60 text-base">
+        <button type="button" onClick={handleCheckout} disabled={loading || !session || !artistId || artistsLoading} className="btn-gold w-full flex items-center justify-center gap-2 py-3.5 disabled:opacity-60 text-base">
           {loading ? 'Redirecting…' : <><Lock size={17} /> Buy {formattedAmount} Securely</>}
         </button>
       ) : (
@@ -125,6 +171,7 @@ export default function ProductPurchase({ product, onBack }) {
           amountLabel={formattedAmount}
           context="product"
           productId={product._id}
+          artistId={artistId || null}
           message={message}
         />
       )}

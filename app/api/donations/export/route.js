@@ -139,7 +139,7 @@ export async function GET(req) {
     const countFailed = donations.filter(d => d.status === 'failed').length
     const countRefunded = donations.filter(d => d.status === 'refunded').length
 
-    const headerCells = ['Date','Order Code','Reference No','Payment ID','Status','Fan Name','Fan Email','Artist','Product / Gift Type','Amount (USD)','Amount (PHP)','FX Rate (USD/PHP)','Payment Method','Message','Paid Date','Proof Submitted At','Cash App Review','Reviewed By','Review Note']
+    const headerCells = ['Date','Order Code','Reference No','Payment ID','Status','Fan Name','Fan Email','Recipient / Artist','Product / Gift Type','Amount (USD)','Amount (PHP)','FX Rate (USD/PHP)','Payment Method','Message','Paid Date','Proof Submitted At','Cash App Review','Reviewed By','Review Note']
 
     const rows = donations.map(d => {
       // Reference No: PayMongo reference, PayPal reference, or pending

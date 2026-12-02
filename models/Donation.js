@@ -6,8 +6,8 @@ const DonationSchema = new mongoose.Schema({
   userName: { type: String, default: '' },
   artistId: { type: mongoose.Schema.Types.ObjectId, ref: 'Artist', default: null },
   artistName: { type: String, default: '' },
-  // Product purchases are virtual TikTok Live gifts. Artist fields remain for
-  // legacy artist-support orders, but product orders use these fields instead.
+  // Product purchases are virtual TikTok Live gifts. `artistName` and
+  // `artistId` identify the recipient artist/group selected at checkout.
   productId: { type: mongoose.Schema.Types.ObjectId, ref: 'Product', default: null },
   productName: { type: String, default: '' },
   productImageUrl: { type: String, default: '' },

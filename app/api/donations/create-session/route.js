@@ -102,20 +102,25 @@ export async function POST(req) {
     // Sanitize message — strip HTML tags and enforce length
     const cleanMessage = String(message || '').replace(/<[^>]*>/g, '').slice(0, 500)
 
-    // 3. Look up artist only for the legacy artist-support flow.
+    // 3. Resolve the recipient artist/group for both artist-page support and
+    // Support marketplace gifts. Product gifts must name an active recipient
+    // so Admin → Gifts can show exactly who the support is for.
     let artistName = product ? 'Blacklist Studios' : 'Blacklist Studios (General)'
     let artistObjId = null
-    if (!product && artistId) {
+    if (artistId) {
       try {
         const mongoose = await import('mongoose')
         if (mongoose.default.Types.ObjectId.isValid(artistId)) {
-          const artist = await Artist.findById(artistId)
+          const artist = await Artist.findOne({ _id: artistId, active: true })
           if (artist) {
             artistName = artist.name
             artistObjId = artist._id
           }
         }
       } catch (_) {}
+    }
+    if (product && !artistObjId) {
+      return NextResponse.json({ error: 'Choose an active artist or group this gift is for.' }, { status: 400 })
     }
 
     // 4. Build description shown on PayMongo checkout page (strip any control chars)

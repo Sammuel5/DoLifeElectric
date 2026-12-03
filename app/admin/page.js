@@ -153,6 +153,7 @@ export default function AdminPage() {
         .admin-gifts-table {
           font-family: 'Inter', system-ui, sans-serif;
           font-size: 0.78rem;
+          table-layout: fixed;
         }
         .admin-gifts-table th {
           background: rgba(255,255,255,0.025);
@@ -2145,6 +2146,60 @@ function DonationsView({ isSuperAdmin, canReviewCashApp = false, onRefresh }) {
   const showingFrom = pagination.total === 0 ? 0 : (page - 1) * PER_PAGE + 1
   const showingTo = Math.min(pagination.total, page * PER_PAGE)
 
+  const renderMobileStatus = (donation, cashAppStatus) => {
+    if (donation.provider === 'cashapp') {
+      return canReviewCashApp ? (
+        <button type="button" onClick={() => openCashAppProof(donation)} disabled={proofLoadingId === donation._id}
+          className={`chip ${statusChipClass(cashAppStatus)} cursor-pointer hover:brightness-125 disabled:opacity-50`}>
+          {proofLoadingId === donation._id ? 'Loading…' : cashAppStatusLabel(cashAppStatus)}
+        </button>
+      ) : (
+        <span className={`chip ${statusChipClass(cashAppStatus)}`}>{cashAppStatusLabel(cashAppStatus)}</span>
+      )
+    }
+    if (isSuperAdmin) {
+      return editingStatus === donation._id ? (
+        <div className="flex items-center gap-1">
+          <select defaultValue={donation.status} autoFocus disabled={savingId === donation._id}
+            onBlur={event => { if (event.target.value !== donation.status) updateStatus(donation._id, event.target.value); else setEditingStatus(null) }}
+            className="max-w-[125px] rounded-sm px-2 py-1 text-[11px] outline-none"
+            style={{ background: 'var(--bg-elev)', color: 'var(--text)', border: '1px solid var(--border-strong)' }}>
+            {STATUSES.map(statusOption => <option key={statusOption} value={statusOption}>{statusOption}</option>)}
+          </select>
+          <button type="button" onClick={() => setEditingStatus(null)} className="p-1" style={{ color: 'var(--text-dim)' }} title="Cancel"><X size={12} /></button>
+        </div>
+      ) : (
+        <button type="button" onClick={() => setEditingStatus(donation._id)} className={`chip ${statusChipClass(donation.status)} cursor-pointer hover:brightness-125`}>
+          {donation.status} ✎
+        </button>
+      )
+    }
+    return <span className={`chip ${statusChipClass(donation.status)}`}>{donation.status}</span>
+  }
+
+  const renderMobileActions = donation => (
+    <div className="flex flex-wrap gap-2">
+      {canReviewCashApp && donation.provider === 'cashapp' && (
+        <button type="button" onClick={() => openCashAppProof(donation)} disabled={proofLoadingId === donation._id}
+          className="inline-flex min-h-9 items-center justify-center gap-1.5 border border-[#00D64F]/35 bg-[#00D64F]/[0.08] px-3 py-2 text-[10px] font-semibold uppercase tracking-wider text-[#00D64F] disabled:opacity-50">
+          <ImageIcon size={13} /> {proofLoadingId === donation._id ? 'Loading…' : (donation.cashAppProofPublicId || donation.cashAppProofUrl ? 'View screenshot' : 'Open order')}
+        </button>
+      )}
+      {isSuperAdmin && donation.provider !== 'cashapp' && (
+        <button type="button" onClick={() => syncOne(donation._id)} disabled={syncingId === donation._id}
+          className="inline-flex min-h-9 items-center justify-center gap-1.5 border border-blue-400/25 bg-blue-400/[0.08] px-3 py-2 text-[10px] font-semibold uppercase tracking-wider text-blue-300 disabled:opacity-50">
+          <RefreshCw size={13} className={syncingId === donation._id ? 'animate-spin' : ''} /> {syncingId === donation._id ? 'Syncing…' : 'Sync payment'}
+        </button>
+      )}
+      {isSuperAdmin && (
+        <button type="button" onClick={() => deleteDonation(donation._id, `${donation.userName} → ${donation.artistName || 'General'} · ${giftEmojis[donation.giftType]} ${formatPHP(donation.amount / 100)} (${donation.status})`)}
+          className="inline-flex min-h-9 items-center justify-center gap-1.5 border border-red-400/25 bg-red-400/[0.08] px-3 py-2 text-[10px] font-semibold uppercase tracking-wider text-red-300">
+          <X size={13} /> Delete
+        </button>
+      )}
+    </div>
+  )
+
   return (
     <div>
       {isSuperAdmin ? (
@@ -2266,24 +2321,26 @@ function DonationsView({ isSuperAdmin, canReviewCashApp = false, onRefresh }) {
 
       {/* Bulk action bar — only visible to super admin when items are selected */}
       {isSuperAdmin && selectedIds.size > 0 && (
-        <div className="mb-3 flex items-center justify-between gap-3 px-4 py-3 rounded-sm animate-slideDown"
+        <div className="mb-3 flex flex-col gap-3 px-3 sm:px-4 py-3 rounded-sm animate-slideDown sm:flex-row sm:items-center sm:justify-between"
              style={{ background: 'linear-gradient(90deg, rgba(201,168,76,0.15), rgba(201,168,76,0.05))', border: '1px solid rgba(201,168,76,0.4)', boxShadow: '0 0 20px rgba(201,168,76,0.15)' }}>
-          <div className="flex items-center gap-2 min-w-0">
-            <Check size={16} style={{ color: '#C9A84C' }} />
-            <span className="text-sm font-semibold whitespace-nowrap" style={{ color: '#C9A84C' }}>{selectedIds.size} selected</span>
-            <button onClick={clearSelection} className="text-[11px] uppercase tracking-wider font-semibold px-2 py-1 rounded-sm transition-colors"
+          <div className="flex w-full items-center justify-between gap-2 sm:w-auto sm:justify-start">
+            <div className="flex min-w-0 items-center gap-2">
+              <Check size={16} className="flex-shrink-0" style={{ color: '#C9A84C' }} />
+              <span className="text-sm font-semibold whitespace-nowrap" style={{ color: '#C9A84C' }}>{selectedIds.size} selected</span>
+            </div>
+            <button onClick={clearSelection} className="flex-shrink-0 px-2 py-1 text-[11px] uppercase tracking-wider font-semibold whitespace-nowrap rounded-sm transition-colors"
                     style={{ color: 'var(--text-dim)' }} onMouseOver={e => e.currentTarget.style.color = '#fff'} onMouseOut={e => e.currentTarget.style.color = 'var(--text-dim)'}>
               Clear
             </button>
           </div>
-          <div className="flex items-center gap-2 flex-shrink-0">
+          <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center">
             <button onClick={bulkExport} disabled={bulkExporting || bulkDeleting}
-              className="flex items-center gap-1.5 px-3 sm:px-4 py-2 text-[11px] sm:text-xs uppercase tracking-wider font-semibold transition-colors disabled:opacity-50 rounded-sm"
+              className="flex min-w-0 items-center justify-center gap-1.5 px-2 sm:px-4 py-2 text-[10px] sm:text-xs uppercase tracking-wider font-semibold transition-colors disabled:opacity-50 rounded-sm whitespace-nowrap"
               style={{ background: 'var(--gold-dim)', color: 'var(--gold)', border: '1px solid var(--gold-dim)' }}>
               <Download size={13} /> {bulkExporting ? 'Exporting…' : 'Export Selected'}
             </button>
             <button onClick={bulkDelete} disabled={bulkDeleting || bulkExporting}
-              className="flex items-center gap-1.5 px-3 sm:px-4 py-2 text-[11px] sm:text-xs uppercase tracking-wider font-semibold transition-colors disabled:opacity-50 rounded-sm"
+              className="flex min-w-0 items-center justify-center gap-1.5 px-2 sm:px-4 py-2 text-[10px] sm:text-xs uppercase tracking-wider font-semibold transition-colors disabled:opacity-50 rounded-sm whitespace-nowrap"
               style={{ background: 'rgba(239,68,68,0.12)', color: '#f87171', border: '1px solid rgba(239,68,68,0.3)' }}>
               <Trash2 size={13} /> {bulkDeleting ? 'Deleting…' : 'Delete Selected'}
             </button>
@@ -2296,8 +2353,125 @@ function DonationsView({ isSuperAdmin, canReviewCashApp = false, onRefresh }) {
         const showActions = isSuperAdmin || canReviewCashApp
         const colCount = 8 + (isSuperAdmin ? 1 : 0) + (showActions ? 1 : 0) // base cols + full message column + optional selection/actions
         return (
-        <div className="surface-card overflow-x-auto no-scrollbar -mx-3 sm:mx-0 w-[calc(100%+1.5rem)] sm:w-full rounded-sm" style={{WebkitOverflowScrolling:"touch"}}>
-        <table className="w-full text-sm admin-gifts-table" style={{ minWidth: '900px' }}>
+        <>
+        <div className="lg:hidden space-y-3">
+          {loading ? (
+            Array.from({ length: 3 }).map((_, index) => (
+              <div key={index} className="surface-card h-52 animate-pulse rounded-sm" />
+            ))
+          ) : donations.length === 0 ? (
+            <div className="surface-card p-8 text-center text-sm" style={{ color: 'var(--text-dim)' }}>
+              No gifts found{debouncedQuery && ' — try a different search'}
+            </div>
+          ) : donations.map(donation => {
+            const isSelected = selectedIds.has(donation._id)
+            const cashAppStatus = donation.cashAppReviewStatus || (donation.status === 'completed' ? 'approved' : 'awaiting_proof')
+            const paymentLabel = donation.provider === 'cashapp'
+              ? 'Cash App · Manual'
+              : donation.provider === 'paypal'
+                ? 'PayPal'
+                : 'PayMongo'
+            return (
+              <article
+                key={donation._id}
+                className="surface-card min-w-0 rounded-sm p-3.5 sm:p-4"
+                style={{
+                  borderColor: isSelected ? 'rgba(201,168,76,0.65)' : 'var(--border)',
+                  background: isSelected ? 'rgba(201,168,76,0.08)' : 'var(--bg-card)',
+                }}
+              >
+                <div className="flex min-w-0 items-start gap-3">
+                  {isSuperAdmin && (
+                    <input
+                      type="checkbox"
+                      checked={isSelected}
+                      onChange={() => toggleSelect(donation._id)}
+                      className="dle-gold-checkbox mt-1 h-5 w-5 flex-shrink-0"
+                      style={{ cursor: 'pointer', accentColor: '#C9A84C' }}
+                      title={`Select gift from ${donation.userName}`}
+                    />
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                      <span className="gold-text font-mono text-sm font-bold tracking-wider">{donation.shortCode || 'No order code'}</span>
+                      <span className="text-[11px]" style={{ color: 'var(--text-dim)' }}>{new Date(donation.createdAt).toLocaleDateString()}</span>
+                    </div>
+                    <p className="mt-1 text-[10px] uppercase tracking-[0.16em]" style={{ color: 'var(--text-dim)' }}>Gift order</p>
+                  </div>
+                  <div className="flex max-w-[48%] flex-shrink-0 justify-end text-right">
+                    {renderMobileStatus(donation, cashAppStatus)}
+                  </div>
+                </div>
+
+                <div className="mt-4 border-t pt-3" style={{ borderColor: 'var(--border)' }}>
+                  <p className="text-[10px] font-bold uppercase tracking-[0.16em]" style={{ color: 'var(--text-dim)' }}>Fan</p>
+                  <p className="mt-1 text-sm font-semibold" style={{ color: 'var(--text)' }}>{donation.userName || 'Unknown supporter'}</p>
+                  <p className="break-words text-xs" style={{ color: 'var(--text-muted)', overflowWrap: 'anywhere' }}>{donation.userEmail || '—'}</p>
+                </div>
+
+                <div className="mt-3 border-l-2 border-gold/55 bg-black/15 p-3">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.16em]" style={{ color: 'var(--gold)' }}>Full message</p>
+                  {donation.message ? (
+                    <p className="mt-1 whitespace-pre-wrap break-words text-sm leading-relaxed" style={{ color: 'var(--text)' }}>“{donation.message}”</p>
+                  ) : (
+                    <p className="mt-1 text-xs" style={{ color: 'var(--text-dim)' }}>No message</p>
+                  )}
+                </div>
+
+                <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 border-t pt-3" style={{ borderColor: 'var(--border)' }}>
+                  <div className="min-w-0">
+                    <p className="text-[10px] font-bold uppercase tracking-[0.16em]" style={{ color: 'var(--text-dim)' }}>Recipient / artist</p>
+                    <p className="mt-1 break-words text-sm font-medium" style={{ color: 'var(--text)' }}>{donation.artistName || 'General support'}</p>
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-[10px] font-bold uppercase tracking-[0.16em]" style={{ color: 'var(--text-dim)' }}>Gift</p>
+                    {donation.productName ? (
+                      <p className="mt-1 break-words text-sm font-medium" style={{ color: 'var(--text)' }}>{donation.productName}</p>
+                    ) : (
+                      <p className="mt-1 break-words text-sm font-medium" style={{ color: 'var(--text)' }}>{giftEmojis[donation.giftType] || '🎁'} {giftLabels[donation.giftType] || donation.giftType}</p>
+                    )}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-[10px] font-bold uppercase tracking-[0.16em]" style={{ color: 'var(--text-dim)' }}>Amount</p>
+                    <p className="gold-text mt-1 text-sm font-bold">{formatDonationDual(donation, fxRate)}</p>
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-[10px] font-bold uppercase tracking-[0.16em]" style={{ color: 'var(--text-dim)' }}>Payment</p>
+                    <p className="mt-1 break-words text-xs font-semibold" style={{ color: donation.provider === 'cashapp' ? '#00D64F' : 'var(--gold)' }}>{paymentLabel}</p>
+                  </div>
+                </div>
+
+                {donation.provider === 'cashapp' && (
+                  <p className="mt-3 border-t pt-3 text-xs" style={{ borderColor: 'var(--border)', color: 'var(--text-muted)' }}>
+                    <span className="font-semibold" style={{ color: '#00D64F' }}>Screenshot submitted:</span>{' '}
+                    {donation.cashAppSubmittedAt ? new Date(donation.cashAppSubmittedAt).toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short' }) : 'Not submitted'}
+                  </p>
+                )}
+
+                {showActions && (
+                  <div className="mt-3 border-t pt-3" style={{ borderColor: 'var(--border)' }}>
+                    {renderMobileActions(donation)}
+                  </div>
+                )}
+              </article>
+            )
+          })}
+        </div>
+
+        <div className="hidden lg:block surface-card overflow-x-auto no-scrollbar -mx-3 sm:mx-0 w-[calc(100%+1.5rem)] sm:w-full rounded-sm" style={{WebkitOverflowScrolling:"touch"}}>
+        <table className="w-full text-sm admin-gifts-table" style={{ minWidth: '1180px' }}>
+          <colgroup>
+            {isSuperAdmin && <col style={{ width: '38px' }} />}
+            <col style={{ width: '78px' }} />
+            <col style={{ width: '94px' }} />
+            <col style={{ width: '185px' }} />
+            <col style={{ width: '220px' }} />
+            <col style={{ width: '120px' }} />
+            <col style={{ width: '110px' }} />
+            <col style={{ width: '110px' }} />
+            <col style={{ width: '150px' }} />
+            {showActions && <col style={{ width: '85px' }} />}
+          </colgroup>
           <thead>
             <tr style={{ borderBottom: '1px solid var(--border)' }}>
               {isSuperAdmin && (
@@ -2342,25 +2516,25 @@ function DonationsView({ isSuperAdmin, canReviewCashApp = false, onRefresh }) {
                       <span className="text-[10px]" style={{ color: 'var(--text-dim)' }}>—</span>
                     )}
                   </td>
-                  <td className="p-3 sm:p-4 align-top" style={{ maxWidth: 180, color: 'var(--text-muted)', whiteSpace: 'normal', overflowWrap: 'anywhere' }}>
-                    <span className="text-sm font-medium" style={{ color: 'var(--text)' }}>{d.userName}</span>
-                    <br /><span className="text-[10px] sm:text-xs" style={{ color: 'var(--text-dim)', overflowWrap: 'anywhere' }}>{d.userEmail}</span>
+                  <td className="admin-gift-fan-cell p-3 sm:p-4 align-top" style={{ color: 'var(--text-muted)', whiteSpace: 'normal', wordBreak: 'normal', overflowWrap: 'break-word' }}>
+                    <span className="block text-sm font-semibold leading-snug" style={{ color: 'var(--text)', wordBreak: 'normal', overflowWrap: 'break-word' }}>{d.userName || 'Unknown supporter'}</span>
+                    <span className="mt-1 block text-[11px] leading-snug" style={{ color: 'var(--text-dim)', wordBreak: 'normal', overflowWrap: 'break-word' }}>{d.userEmail || '—'}</span>
                     {d.provider === 'cashapp' && (
                       <div className="mt-2 space-y-0.5 text-[10px]" style={{ color: 'var(--text-muted)' }}>
                         <div><span style={{ color: '#00D64F' }}>Submitted:</span> {d.cashAppSubmittedAt ? new Date(d.cashAppSubmittedAt).toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short' }) : 'Not submitted'}</div>
                       </div>
                     )}
                   </td>
-                  <td className="p-3 sm:p-4 align-top" style={{ maxWidth: 260, minWidth: 190, color: 'var(--text-muted)', whiteSpace: 'normal', overflowWrap: 'anywhere' }}>
+                  <td className="p-3 sm:p-4 align-top" style={{ color: 'var(--text-muted)', whiteSpace: 'normal', wordBreak: 'normal', overflowWrap: 'break-word' }}>
                     {d.message ? (
-                      <div className="gift-message border-l-2 border-gold/50 pl-2.5 text-[11px] sm:text-xs" style={{ color: 'var(--text)' }}>
+                      <div className="gift-message border-l-2 border-gold/50 pl-2.5 text-[11px] sm:text-xs" style={{ color: 'var(--text)', wordBreak: 'normal', overflowWrap: 'break-word' }}>
                         “{d.message}”
                       </div>
                     ) : (
                       <span className="text-xs" style={{ color: 'var(--text-dim)' }}>No message</span>
                     )}
                   </td>
-                  <td className="p-3 sm:p-4 align-top text-xs sm:text-sm" style={{ color: 'var(--text-muted)', whiteSpace: 'normal', overflowWrap: 'anywhere' }}>{d.artistName || 'General support'}</td>
+                  <td className="p-3 sm:p-4 align-top text-xs sm:text-sm" style={{ color: 'var(--text-muted)', whiteSpace: 'normal', wordBreak: 'normal', overflowWrap: 'break-word' }}>{d.artistName || 'General support'}</td>
                   <td className="p-3 sm:p-4">
                     {d.productName ? (
                       <>
@@ -2447,6 +2621,7 @@ function DonationsView({ isSuperAdmin, canReviewCashApp = false, onRefresh }) {
           </tbody>
         </table>
         </div>
+        </>
         )
       })()}
 

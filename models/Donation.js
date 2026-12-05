@@ -25,7 +25,7 @@ const DonationSchema = new mongoose.Schema({
   message: { type: String, default: '' },
   // Cash App is an external/manual payment flow. These fields hold the
   // submitted screenshot and automatic completion audit trail.
-  cashAppReviewStatus: { type: String, enum: ['awaiting_proof', 'submitted', 'approved', 'rejected'], default: null },
+  cashAppReviewStatus: { type: String, enum: ['awaiting_proof', 'submitted', 'approved', 'rejected', 'failed'], default: null },
   cashAppProofUrl: { type: String, default: '' },
   cashAppProofPublicId: { type: String, default: '' },
   cashAppSubmittedAt: { type: Date, default: null },
@@ -60,11 +60,16 @@ const DonationSchema = new mongoose.Schema({
   receiptEmailSending: { type: Boolean, default: false },
   emailLastError: { type: String, default: '' },
   // Owner/super-admin notification audit fields. These are separate from the
-  // buyer's order/receipt email fields so Cash App can alert the owner at
-  // order creation without emailing the buyer.
+  // buyer's order/receipt email fields. PayMongo uses the order fields at
+  // creation; Cash App uses the completion fields below after proof submission.
   adminOrderNotificationSentAt: { type: Date, default: null },
   adminOrderNotificationSending: { type: Boolean, default: false },
   adminOrderNotificationLastError: { type: String, default: '' },
+  // Cash App owner alert is sent only after the buyer submits a screenshot
+  // and the order is automatically completed (or explicitly approved).
+  adminCompletionNotificationSentAt: { type: Date, default: null },
+  adminCompletionNotificationSending: { type: Boolean, default: false },
+  adminCompletionNotificationLastError: { type: String, default: '' },
 }, { timestamps: true })
 
 // All money goes to DLE Entertainment's single company account via PayMongo.
@@ -84,7 +89,7 @@ if (ExistingDonation) {
     amountUsdCents: { type: Number, default: 0, min: 0 },
     exchangeRate: { type: Number, default: null, min: 0 },
     quantity: { type: Number, default: 1, min: 1 },
-    cashAppReviewStatus: { type: String, enum: ['awaiting_proof', 'submitted', 'approved', 'rejected'], default: null },
+    cashAppReviewStatus: { type: String, enum: ['awaiting_proof', 'submitted', 'approved', 'rejected', 'failed'], default: null },
     cashAppProofUrl: { type: String, default: '' },
     cashAppProofPublicId: { type: String, default: '' },
     cashAppSubmittedAt: { type: Date, default: null },
@@ -99,6 +104,9 @@ if (ExistingDonation) {
     adminOrderNotificationSentAt: { type: Date, default: null },
     adminOrderNotificationSending: { type: Boolean, default: false },
     adminOrderNotificationLastError: { type: String, default: '' },
+    adminCompletionNotificationSentAt: { type: Date, default: null },
+    adminCompletionNotificationSending: { type: Boolean, default: false },
+    adminCompletionNotificationLastError: { type: String, default: '' },
   })
   // In a hot-reloaded server the existing model can retain the old enum. Add
   // the new artist-support routes without discarding legacy values.

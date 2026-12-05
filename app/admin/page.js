@@ -1972,8 +1972,9 @@ function DonationsView({ isSuperAdmin, canReviewCashApp = false, onRefresh }) {
   const reviewCashApp = async decision => {
     const donation = cashAppProof?.donation
     if (!donation || reviewingCashAppId) return
-    const action = decision === 'approved' ? 'approve' : 'reject'
-    if (!window.confirm(`${action === 'approve' ? 'Approve' : 'Reject'} Cash App payment ${donation.shortCode || donation._id}?`)) return
+    const action = decision === 'approved' ? 'approve' : decision === 'failed' ? 'mark failed' : 'reject'
+    const actionLabel = decision === 'approved' ? 'Approve' : decision === 'failed' ? 'Mark failed' : 'Reject'
+    if (!window.confirm(`${actionLabel} Cash App payment ${donation.shortCode || donation._id}?`)) return
     setReviewingCashAppId(donation._id)
     try {
       const res = await fetch(`/api/donations/cashapp/${donation._id}/review`, {
@@ -1986,7 +1987,7 @@ function DonationsView({ isSuperAdmin, canReviewCashApp = false, onRefresh }) {
         toast.error(data.error || `Could not ${action} Cash App payment`)
         return
       }
-      toast.success(decision === 'approved' ? 'Cash App payment approved' : 'Cash App proof rejected')
+      toast.success(decision === 'approved' ? 'Cash App payment approved' : decision === 'failed' ? 'Cash App order marked failed' : 'Cash App proof rejected')
       setCashAppProof(null)
       setReviewNote('')
       refresh()
@@ -2124,6 +2125,7 @@ function DonationsView({ isSuperAdmin, canReviewCashApp = false, onRefresh }) {
     submitted: 'Submitted',
     approved: 'Approved',
     rejected: 'Rejected',
+    failed: 'Failed',
   }[s] || 'Awaiting proof')
   const STATUSES = ['pending', 'completed', 'failed', 'refunded']
 
@@ -2200,18 +2202,20 @@ function DonationsView({ isSuperAdmin, canReviewCashApp = false, onRefresh }) {
     </div>
   )
 
+  const cashAppProofStatus = cashAppProof?.reviewStatus || cashAppProof?.donation?.cashAppReviewStatus || (cashAppProof?.donation?.status === 'completed' ? 'approved' : cashAppProof?.donation?.status === 'failed' ? 'failed' : 'awaiting_proof')
+
   return (
     <div>
       {isSuperAdmin ? (
         <Callout tone="gold" icon={Crown}>
           <strong className="font-semibold">Owner access:</strong> tick the checkbox next to any gift to select it — then
           <strong> Export Selected</strong> or <strong>Delete Selected</strong> from the bar that appears.
-          Click a status badge to change a PayMongo record, or use the ✕ to remove one record. Cash App records automatically complete when the buyer submits the required payment screenshot. PayMongo statuses auto-update to
+          Click a status badge to change a PayMongo record, or use the ✕ to remove one record. Cash App records automatically complete when the buyer submits the required payment screenshot; an unpaid order still awaiting proof can be marked failed. PayMongo statuses auto-update to
           <strong> completed</strong> when PayMongo confirms payment.
         </Callout>
       ) : (
         <Callout tone="info" icon={Eye}>
-          You're viewing gifts as an admin. Only the owner can edit or delete gift records; authorized donation admins can view Cash App screenshots. Cash App submissions are automatically approved when the required screenshot is uploaded.
+          You're viewing gifts as an admin. Only the owner can edit or delete gift records; authorized donation admins can view Cash App screenshots. Cash App submissions are automatically approved when the required screenshot is uploaded, while only the owner can mark an unpaid awaiting-proof order failed.
         </Callout>
       )}
 
@@ -2223,9 +2227,9 @@ function DonationsView({ isSuperAdmin, canReviewCashApp = false, onRefresh }) {
                 <Mail size={16} />
                 <p className="text-[10px] uppercase tracking-[0.2em] font-bold">Owner gift-order alerts</p>
               </div>
-              <h3 className="font-display text-lg sm:text-xl uppercase mt-1" style={{ color: 'var(--text)' }}>Notify these emails when an order is created</h3>
+              <h3 className="font-display text-lg sm:text-xl uppercase mt-1" style={{ color: 'var(--text)' }}>Notify these emails about gift payment activity</h3>
               <p className="text-xs sm:text-sm leading-relaxed mt-1.5 max-w-2xl" style={{ color: 'var(--text-muted)' }}>
-                Add more than one recipient for new PayMongo and Cash App order alerts. Cash App buyers still receive no email at order creation; their official receipt is sent only after they submit the required screenshot.
+                Add up to 10 recipients for PayMongo order alerts and completed Cash App alerts. Cash App buyers still receive no email at order creation; their official receipt and owner alert are sent only after they submit the required screenshot.
               </p>
             </div>
             <form onSubmit={saveNotificationEmails} className="flex w-full lg:w-[360px] flex-col gap-2">
@@ -2365,7 +2369,7 @@ function DonationsView({ isSuperAdmin, canReviewCashApp = false, onRefresh }) {
             </div>
           ) : donations.map(donation => {
             const isSelected = selectedIds.has(donation._id)
-            const cashAppStatus = donation.cashAppReviewStatus || (donation.status === 'completed' ? 'approved' : 'awaiting_proof')
+            const cashAppStatus = donation.cashAppReviewStatus || (donation.status === 'completed' ? 'approved' : donation.status === 'failed' ? 'failed' : 'awaiting_proof')
             const paymentLabel = donation.provider === 'cashapp'
               ? 'Cash App · Manual'
               : donation.provider === 'paypal'
@@ -2498,7 +2502,7 @@ function DonationsView({ isSuperAdmin, canReviewCashApp = false, onRefresh }) {
             ) : donations.map(d => {
               const isEditingThis = editingStatus === d._id
               const isSelected = selectedIds.has(d._id)
-              const cashAppStatus = d.cashAppReviewStatus || (d.status === 'completed' ? 'approved' : 'awaiting_proof')
+              const cashAppStatus = d.cashAppReviewStatus || (d.status === 'completed' ? 'approved' : d.status === 'failed' ? 'failed' : 'awaiting_proof')
               return (
                 <tr key={d._id} style={{ borderBottom: '1px solid var(--border)', background: isSelected ? 'rgba(201,168,76,0.06)' : undefined }} className="row-hover transition-colors">
                   {isSuperAdmin && (
@@ -2644,7 +2648,7 @@ function DonationsView({ isSuperAdmin, canReviewCashApp = false, onRefresh }) {
               <div><strong style={{ color: 'var(--text)' }}>Buyer:</strong> {cashAppProof.donation?.userName || '—'} · {cashAppProof.donation?.userEmail || '—'}</div>
               <div><strong style={{ color: 'var(--text)' }}>Submitted:</strong> {cashAppProof.submittedAt ? new Date(cashAppProof.submittedAt).toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short' }) : '—'}</div>
               <div><strong style={{ color: 'var(--text)' }}>Amount:</strong> {formatDonationDual(cashAppProof.donation, fxRate)}</div>
-              <div><strong style={{ color: 'var(--text)' }}>Review status:</strong> {cashAppProof.donation?.cashAppReviewStatus || 'awaiting_proof'}</div>
+              <div><strong style={{ color: 'var(--text)' }}>Review status:</strong> {cashAppStatusLabel(cashAppProofStatus)}</div>
             </div>
 
             <div className="bg-black/20 border border-white/10 p-2 sm:p-3 flex items-center justify-center min-h-[220px]">
@@ -2658,18 +2662,33 @@ function DonationsView({ isSuperAdmin, canReviewCashApp = false, onRefresh }) {
               )}
             </div>
 
-            {cashAppProof.proofUrl && cashAppProof.donation?.cashAppReviewStatus !== 'approved' && cashAppProof.donation?.status !== 'completed' && isSuperAdmin && (
+            {isSuperAdmin && cashAppProofStatus !== 'approved' && cashAppProofStatus !== 'failed' && cashAppProof.donation?.status !== 'completed' && cashAppProof.donation?.status !== 'failed' && (
               <div className="mt-5">
-                <label className="block text-[10px] uppercase tracking-widest font-semibold mb-2" style={{ color: 'var(--text-dim)' }}>Review note (optional)</label>
-                <textarea value={reviewNote} onChange={event => setReviewNote(event.target.value)} maxLength={500} rows={2} className="form-input resize-none" placeholder="Record why the proof was approved or rejected…" disabled={!!reviewingCashAppId} />
-                <div className="flex flex-col sm:flex-row gap-2 mt-3">
-                  <button type="button" onClick={() => reviewCashApp('approved')} disabled={!!reviewingCashAppId} className="flex-1 inline-flex items-center justify-center gap-2 min-h-11 px-4 py-3 bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 font-semibold uppercase tracking-wider text-xs hover:bg-emerald-500/25 disabled:opacity-50">
-                    <Check size={15} /> {reviewingCashAppId ? 'Saving…' : 'Approve payment'}
-                  </button>
-                  <button type="button" onClick={() => reviewCashApp('rejected')} disabled={!!reviewingCashAppId} className="flex-1 inline-flex items-center justify-center gap-2 min-h-11 px-4 py-3 bg-red-500/10 border border-red-400/40 text-red-300 font-semibold uppercase tracking-wider text-xs hover:bg-red-500/20 disabled:opacity-50">
-                    <X size={15} /> Reject proof
-                  </button>
-                </div>
+                {cashAppProof.proofUrl ? (
+                  <>
+                    <label className="block text-[10px] uppercase tracking-widest font-semibold mb-2" style={{ color: 'var(--text-dim)' }}>Review note (optional)</label>
+                    <textarea value={reviewNote} onChange={event => setReviewNote(event.target.value)} maxLength={500} rows={2} className="form-input resize-none" placeholder="Record why the proof was approved or rejected…" disabled={!!reviewingCashAppId} />
+                    <div className="flex flex-col sm:flex-row gap-2 mt-3">
+                      <button type="button" onClick={() => reviewCashApp('approved')} disabled={!!reviewingCashAppId} className="flex-1 inline-flex items-center justify-center gap-2 min-h-11 px-4 py-3 bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 font-semibold uppercase tracking-wider text-xs hover:bg-emerald-500/25 disabled:opacity-50">
+                        <Check size={15} /> {reviewingCashAppId ? 'Saving…' : 'Approve payment'}
+                      </button>
+                      <button type="button" onClick={() => reviewCashApp('rejected')} disabled={!!reviewingCashAppId} className="flex-1 inline-flex items-center justify-center gap-2 min-h-11 px-4 py-3 bg-red-500/10 border border-red-400/40 text-red-300 font-semibold uppercase tracking-wider text-xs hover:bg-red-500/20 disabled:opacity-50">
+                        <X size={15} /> Reject proof
+                      </button>
+                    </div>
+                  </>
+                ) : cashAppProofStatus === 'awaiting_proof' ? (
+                  <>
+                    <div className="border border-red-400/25 bg-red-400/[0.06] p-3 text-xs leading-relaxed" style={{ color: 'var(--text-muted)' }}>
+                      No screenshot has been submitted. Use this only when Cash App payment was not received; it will mark this unpaid order as failed.
+                    </div>
+                    <label className="block text-[10px] uppercase tracking-widest font-semibold mt-4 mb-2" style={{ color: 'var(--text-dim)' }}>Failure note (optional)</label>
+                    <textarea value={reviewNote} onChange={event => setReviewNote(event.target.value)} maxLength={500} rows={2} className="form-input resize-none" placeholder="Why was the unpaid order marked failed?" disabled={!!reviewingCashAppId} />
+                    <button type="button" onClick={() => reviewCashApp('failed')} disabled={!!reviewingCashAppId} className="mt-3 w-full inline-flex items-center justify-center gap-2 min-h-11 px-4 py-3 bg-red-500/10 border border-red-400/40 text-red-300 font-semibold uppercase tracking-wider text-xs hover:bg-red-500/20 disabled:opacity-50">
+                      <X size={15} /> {reviewingCashAppId ? 'Saving…' : 'Mark payment failed'}
+                    </button>
+                  </>
+                ) : null}
               </div>
             )}
             {cashAppProof.donation?.cashAppReviewNote && <p className="text-xs mt-4 p-3 bg-white/5" style={{ color: 'var(--text-muted)' }}><strong style={{ color: 'var(--text)' }}>Previous note:</strong> {cashAppProof.donation.cashAppReviewNote}</p>}

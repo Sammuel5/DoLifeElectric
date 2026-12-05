@@ -6,14 +6,15 @@ import { useSession, signIn } from 'next-auth/react'
 import toast from 'react-hot-toast'
 import CashAppPayment from './CashAppPayment'
 
-export default function ProductPurchase({ product, onBack }) {
+export default function ProductPurchase({ product, onBack, initialArtistId = '' }) {
   const { data: session } = useSession()
   const [message, setMessage] = useState('')
   const [provider, setProvider] = useState('paymongo') // paymongo | cashapp
   const [loading, setLoading] = useState(false)
   const [artists, setArtists] = useState([])
   const [artistsLoading, setArtistsLoading] = useState(true)
-  const [artistId, setArtistId] = useState('')
+  const [artistId, setArtistId] = useState(initialArtistId || '')
+  const [recipientChangeEnabled, setRecipientChangeEnabled] = useState(false)
   const amountPesos = useMemo(() => Number(product?.pricePesos || (Number(product?.priceCentavos || 0) / 100)), [product])
   const amountUsd = useMemo(() => Number(product?.priceUsd || 0), [product])
   const formattedUSD = `$${amountUsd.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
@@ -36,7 +37,19 @@ export default function ProductPurchase({ product, onBack }) {
     return () => { cancelled = true }
   }, [])
 
+  useEffect(() => {
+    // The artist page supplies this id when it opens Support Gifts. Use that
+    // recipient by default, but let the supporter change it for another gift.
+    setArtistId(initialArtistId || '')
+    setRecipientChangeEnabled(false)
+  }, [initialArtistId])
+
   if (!product) return null
+
+  const contextArtist = initialArtistId
+    ? artists.find(artist => String(artist._id) === String(initialArtistId))
+    : null
+  const hasLockedArtist = !!(initialArtistId && contextArtist)
 
   const requireLogin = () => {
     if (!session) {
@@ -94,44 +107,68 @@ export default function ProductPurchase({ product, onBack }) {
       </div>
 
       <div className="mb-5">
-        <label
-          htmlFor="support-recipient"
-          className="mb-2 block text-xs font-extrabold uppercase tracking-widest"
-          style={{ color: '#FFFF00', textShadow: '0 0 10px rgba(255,255,0,0.28)' }}
-        >
-          Who is this gift for? <span style={{ color: '#FFD700' }}>*</span>
-        </label>
-        <p className="text-white/45 text-[11px] leading-relaxed mb-2">Choose the artist or group who will receive this support. This name will be recorded in Admin → Gifts.</p>
-        <select
-          id="support-recipient"
-          value={artistId}
-          onChange={event => setArtistId(event.target.value)}
-          disabled={artistsLoading || loading}
-          required
-          className="form-input w-full uppercase tracking-wider text-xs transition-shadow focus:shadow-[0_0_0_3px_rgba(255,215,0,0.22),0_0_20px_rgba(255,255,0,0.18)]"
-          style={{
-            backgroundColor: '#FFFF00',
-            color: '#000000',
-            border: '2px solid #FFD700',
-            fontWeight: 'bold',
-            boxShadow: '0 0 0 3px rgba(255,215,0,0.18), 0 0 20px rgba(255,255,0,0.16)',
-          }}
-        >
-          <option value="" style={{ backgroundColor: '#161616', color: '#FFFFFF', fontWeight: '600' }}>
-            {artistsLoading ? 'Loading artists…' : 'Select an artist or group'}
-          </option>
-          {artists.map(artist => (
-            <option
-              key={artist._id}
-              value={artist._id}
-              style={{ backgroundColor: '#161616', color: '#FFFFFF', fontWeight: '600' }}
+        {hasLockedArtist && !recipientChangeEnabled ? (
+          <div className="border border-gold/45 bg-gold/[0.08] p-3.5 sm:p-4">
+            <p className="text-gold text-[10px] uppercase tracking-[0.2em] font-semibold">Recipient selected from artist page</p>
+            <div className="mt-1 flex items-center gap-2 text-white">
+              <span className="font-display text-lg sm:text-xl uppercase leading-tight">{contextArtist.name}</span>
+              {contextArtist.isGroup && <span className="text-[10px] uppercase tracking-widest text-gold/80">Group</span>}
+            </div>
+            <p className="text-white/45 text-[11px] leading-relaxed mt-1.5">This gift will be recorded for {contextArtist.name}.</p>
+            <button
+              type="button"
+              onClick={() => setRecipientChangeEnabled(true)}
+              disabled={loading}
+              className="mt-3 inline-flex items-center justify-center border border-gold/50 px-3 py-2 text-[10px] uppercase tracking-widest font-semibold text-gold hover:bg-gold hover:text-dark disabled:opacity-50"
             >
-              {artist.name}{artist.isGroup ? ' · Group' : ''}
-            </option>
-          ))}
-        </select>
-        {!artistsLoading && artists.length === 0 && (
-          <p className="text-red-200 text-[11px] mt-2">No active artists are available right now. Please try again later.</p>
+              Change artist or group
+            </button>
+          </div>
+        ) : (
+          <>
+            <label
+              htmlFor="support-recipient"
+              className="mb-2 block text-xs font-extrabold uppercase tracking-widest"
+              style={{ color: '#FFFF00', textShadow: '0 0 10px rgba(255,255,0,0.28)' }}
+            >
+              Who is this gift for? <span style={{ color: '#FFD700' }}>*</span>
+            </label>
+            <p className="text-white/45 text-[11px] leading-relaxed mb-2">Choose the artist or group who will receive this support. This name will be recorded in Admin → Gifts.</p>
+            {initialArtistId && !artistsLoading && (
+              <p className="text-amber-200 text-[11px] leading-relaxed mb-2">That artist or group is no longer available. Please choose another recipient.</p>
+            )}
+            <select
+              id="support-recipient"
+              value={artistId}
+              onChange={event => setArtistId(event.target.value)}
+              disabled={artistsLoading || loading}
+              required
+              className="form-input w-full uppercase tracking-wider text-xs transition-shadow focus:shadow-[0_0_0_3px_rgba(255,215,0,0.22),0_0_20px_rgba(255,255,0,0.18)]"
+              style={{
+                backgroundColor: '#FFFF00',
+                color: '#000000',
+                border: '2px solid #FFD700',
+                fontWeight: 'bold',
+                boxShadow: '0 0 0 3px rgba(255,215,0,0.18), 0 0 20px rgba(255,255,0,0.16)',
+              }}
+            >
+              <option value="" style={{ backgroundColor: '#161616', color: '#FFFFFF', fontWeight: '600' }}>
+                {artistsLoading ? 'Loading artists…' : 'Select an artist or group'}
+              </option>
+              {artists.map(artist => (
+                <option
+                  key={artist._id}
+                  value={artist._id}
+                  style={{ backgroundColor: '#161616', color: '#FFFFFF', fontWeight: '600' }}
+                >
+                  {artist.name}{artist.isGroup ? ' · Group' : ''}
+                </option>
+              ))}
+            </select>
+            {!artistsLoading && artists.length === 0 && (
+              <p className="text-red-200 text-[11px] mt-2">No active artists are available right now. Please try again later.</p>
+            )}
+          </>
         )}
       </div>
 

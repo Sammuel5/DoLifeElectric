@@ -15,6 +15,15 @@ export default function SupportPage() {
   const [page, setPage] = useState(1)
   const [detailProduct, setDetailProduct] = useState(null)
   const [selectedProduct, setSelectedProduct] = useState(null)
+  const [artistContextId, setArtistContextId] = useState('')
+
+  useEffect(() => {
+    // Artist pages open this marketplace with ?artistId=... so the checkout
+    // can keep the supporter on the artist/group they started from. A direct
+    // visit to /support has no context id and keeps the recipient selector.
+    const params = new URLSearchParams(window.location.search)
+    setArtistContextId(params.get('artistId') || '')
+  }, [])
 
   useEffect(() => {
     let cancelled = false
@@ -229,7 +238,11 @@ export default function SupportPage() {
                   <X size={18} />
                 </button>
               </div>
-              <ProductPurchase key={selectedProduct._id} product={selectedProduct} />
+              <ProductPurchase
+                key={selectedProduct._id}
+                product={selectedProduct}
+                initialArtistId={artistContextId}
+              />
             </div>
           ) : (
             <div className="border border-white/10 bg-black/25 p-7 sm:p-10 text-center">

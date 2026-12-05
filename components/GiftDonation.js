@@ -107,10 +107,15 @@ export default function GiftDonation({ artist = null, onBack, onClose }) {
   }
 
   const openSupportMarketplace = () => {
-    // The Support marketplace is public to browse; authentication is still
-    // required later when a user starts checkout for a product.
+    // Keep the artist/group context when the supporter moves from an artist's
+    // gift panel into the marketplace. Direct visits to /support do not have
+    // this query parameter and keep the recipient selector.
+    const artistId = artist?._id ? String(artist._id) : ''
+    const destination = artistId
+      ? `/support?artistId=${encodeURIComponent(artistId)}`
+      : '/support'
     onClose?.()
-    router.push('/support')
+    router.push(destination)
   }
 
   const pickGift = type => {

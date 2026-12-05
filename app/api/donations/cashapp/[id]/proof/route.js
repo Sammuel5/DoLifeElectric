@@ -3,7 +3,7 @@ import { getServerSession } from 'next-auth/next'
 import { authOptions, norm, requirePermission } from '@/lib/auth'
 import dbConnect from '@/lib/dbConnect'
 import Donation from '@/models/Donation'
-import { sendDonationReceiptEmail } from '@/lib/email'
+import { sendDonationAdminCashAppCompletionNotification, sendDonationReceiptEmail } from '@/lib/email'
 import mongoose from 'mongoose'
 import { existsSync } from 'fs'
 import { mkdir, writeFile } from 'fs/promises'
@@ -91,6 +91,9 @@ export async function POST(req, { params }) {
     if (donation.status === 'completed' || donation.cashAppReviewStatus === 'approved') {
       return NextResponse.json({ error: 'This payment has already been approved.' }, { status: 409 })
     }
+    if (donation.status === 'failed' || ['failed', 'rejected'].includes(donation.cashAppReviewStatus)) {
+      return NextResponse.json({ error: 'This Cash App order is closed and cannot accept another screenshot.' }, { status: 409 })
+    }
 
     let formData
     try {
@@ -176,6 +179,19 @@ export async function POST(req, { params }) {
       console.error('[cashapp receipt email] error:', emailError.message)
     }
 
+    let adminNotificationSent = false
+    try {
+      // This is deliberately after the completed save above. Cash App order
+      // creation never sends this owner/super-admin notification.
+      const notificationResult = await sendDonationAdminCashAppCompletionNotification(donation)
+      adminNotificationSent = !!notificationResult?.sent
+    } catch (emailError) {
+      // Notification failure must not undo a completed payment. The audit
+      // fields retain the error so it can be diagnosed without changing the
+      // buyer-facing completion result.
+      console.error('[cashapp completion notification] error:', emailError.message)
+    }
+
     return NextResponse.json({
       ok: true,
       orderCode: donation.shortCode || '',
@@ -183,6 +199,7 @@ export async function POST(req, { params }) {
       paymentStatus: donation.status,
       autoCompleted: true,
       receiptEmailSent,
+      adminNotificationSent,
       message: receiptEmailSent
         ? 'Payment screenshot submitted. The order was automatically approved and your official receipt email was sent.'
         : 'Payment screenshot submitted. The order was automatically approved. Your official receipt is available in your private order history.',

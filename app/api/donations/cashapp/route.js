@@ -8,7 +8,6 @@ import Product from '@/models/Product'
 import { GIFT_TYPES } from '@/lib/paymongo-config'
 import { getUsdToPhpRate, getProductPricePesos, getProductUsdCents, usdToPhp } from '@/lib/currency'
 import { assignUniqueShortCode } from '@/lib/shortCode'
-import { sendDonationAdminOrderNotification } from '@/lib/email'
 import mongoose from 'mongoose'
 
 export const dynamic = 'force-dynamic'
@@ -141,17 +140,10 @@ export async function POST(req) {
 
     await assignUniqueShortCode(donation)
 
-    // The buyer receives no order email at Cash App creation. The owner or
-    // super-admin may receive the separate dashboard alert configured in
-    // Admin → Gifts. The official buyer receipt is still sent only after the
-    // required screenshot is submitted.
-    try {
-      await sendDonationAdminOrderNotification(donation)
-    } catch (emailError) {
-      // Notification failure must not prevent the Cash App order from being
-      // created; the order remains awaiting the required screenshot.
-      console.error('[cashapp admin order notification] error:', emailError.message)
-    }
+    // Cash App creation is intentionally silent. The owner/super-admin alert
+    // is sent only after the buyer submits the required screenshot and this
+    // order is automatically completed in the proof route. The buyer's
+    // official receipt is also sent only after that completion event.
 
     return NextResponse.json({
       donationId: donation._id.toString(),
